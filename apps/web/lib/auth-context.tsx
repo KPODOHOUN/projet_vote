@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode
 } from "react";
@@ -56,7 +57,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Lu par ref : changer de page ne doit pas recharger le profil (un appel
+  // /auth/me par clic). Une session expirée est traitée par authedFetch sur 401.
+  const pathnameRef = useRef(pathname);
+  pathnameRef.current = pathname;
+
   const loadUser = useCallback(async () => {
+    const pathname = pathnameRef.current;
     try {
       const token = await getAccessToken();
       if (!token) {
@@ -81,7 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, [router, pathname]);
+  }, [router]);
 
   useEffect(() => {
     void loadUser();
@@ -107,7 +114,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user, isLoading, logout, loadUser]
   );
 
-  if (isLoading) {
+  // Sans session, la redirection vers la connexion est en cours : ne pas monter la
+  // page, ses appels en 401 renverraient à l'accueil et perdraient `?auth=login&next=`.
+  // /admin affiche son propre formulaire de connexion.
+  const redirectingToLogin = !user && !pathname?.startsWith("/admin");
+
+  if (isLoading || redirectingToLogin) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-background p-8">
         <LoadingState variant="rows" count={3} label="Chargement de votre espace…" />

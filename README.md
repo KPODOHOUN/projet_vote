@@ -59,8 +59,20 @@ npm run db:seed
 npm run dev
 ```
 
+`npm run dev` recompile chaque page à sa première ouverture (plusieurs secondes) : ne pas
+juger la vitesse du site sur ce mode. Pour tester comme en production :
+
+```bash
+npm run local:fast
+```
+
 Guide complet pour le mode local et les paiements simulés :
 [`docs/guide-lancement-paiements-demo.md`](docs/guide-lancement-paiements-demo.md).
+
+## Déploiement
+
+Hébergement web Hostinger avec MySQL : [`deploy/hostinger-web/README.md`](deploy/hostinger-web/README.md).
+`npm run build:zip` produit le zip à envoyer sur l'hébergeur (`dist/`).
 
 ## Scripts disponibles
 
@@ -71,6 +83,9 @@ Guide complet pour le mode local et les paiements simulés :
 | `npm run lint` | Linter |
 | `npm run test` | Tests API — nécessite une base Postgres réelle (`TEST_DATABASE_URL` ou le défaut local) |
 | `npm --prefix apps/api run test:offers` | Tests du module `offers/` (wallet, commission, settlement) — plus rapide, mêmes prérequis DB |
+| `npm run test:e2e` | Suite Playwright complète (base `votezpro_test`, serveurs lancés automatiquement) |
+| `PW_BASE_URL=https://… npm run test:smoke` | Contrôle en lecture seule d'un site déjà lancé |
+| `npm run db:up` / `db:down` | Démarrer / arrêter le MariaDB de développement (port 3307) |
 | `npm run db:generate` | Générer le client Prisma |
 | `npm run db:seed` | Seed la base de données |
 | `npm run db:migrate:deploy` | Appliquer les migrations |

@@ -3,7 +3,7 @@ import { prisma } from "@votezpro/db";
 /**
  * Real-database test utilities.
  *
- * Integration and service tests run against a real PostgreSQL database
+ * Integration and service tests run against a real MySQL/MariaDB database
  * (DATABASE_URL must point at a disposable test database, e.g. `votezpro_test`).
  * No mock Prisma client is used anywhere — every assertion exercises the real
  * query path, constraints, cascades and tenant scoping.
@@ -46,12 +46,15 @@ const TABLES = [
 ] as const;
 
 /**
- * Wipe all application tables between tests. `RESTART IDENTITY CASCADE` keeps
- * runs deterministic and order-independent regardless of foreign keys.
+ * Wipe all application tables between tests. Foreign key checks are off on the
+ * transaction's connection, so runs stay order-independent.
  */
 export async function resetDatabase(): Promise<void> {
-  const quoted = TABLES.map((t) => `"${t}"`).join(", ");
-  await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${quoted} RESTART IDENTITY CASCADE;`);
+  await prisma.$transaction(async (trx) => {
+    await trx.$executeRawUnsafe("SET FOREIGN_KEY_CHECKS = 0");
+    for (const table of TABLES) await trx.$executeRawUnsafe(`DELETE FROM \`${table}\``);
+    await trx.$executeRawUnsafe("SET FOREIGN_KEY_CHECKS = 1");
+  }, { timeout: 30_000 });
 }
 
 /**

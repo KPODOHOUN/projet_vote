@@ -20,7 +20,8 @@ export class SearchService {
     if (q.length < 2) return empty;
 
     const canSeeSensitive = user.role !== "ORGANIZER_STAFF";
-    const insensitive = { contains: q, mode: "insensitive" as const };
+    // Insensible à la casse : c'est le comportement de la collation utf8mb4_unicode_ci.
+    const insensitive = { contains: q };
 
     const events = await this.prisma.client.event.findMany({
       where: { tenantId: user.tenantId, OR: [{ title: insensitive }, { slug: insensitive }] },

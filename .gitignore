@@ -22,3 +22,5 @@ render.yaml
 vercel.json
 fix-lint.js
 !.env.example
+# Déploiement : secrets et sauvegardes du serveur
+/deploy/hostinger/backups/

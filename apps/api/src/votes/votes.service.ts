@@ -87,7 +87,7 @@ export class VotesService {
         fullName: true,
         number: true
       },
-      orderBy: { number: "asc" }
+      orderBy: { number: { sort: "asc", nulls: "last" } }
     });
 
     return {
@@ -117,7 +117,7 @@ export class VotesService {
     const candidates = await this.prisma.client.candidate.findMany({
       where: { eventId: event.id },
       select: { id: true, fullName: true, number: true, publicRef: true, photoUrl: true },
-      orderBy: [{ number: "asc" }, { createdAt: "asc" }]
+      orderBy: [{ number: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }]
     });
     const counts = await this.paidVoteCountByCandidate(event.id);
 
@@ -310,7 +310,7 @@ export class VotesService {
     const candidates = await this.prisma.client.candidate.findMany({
       where: { eventId },
       select: { id: true, fullName: true, number: true, photoUrl: true },
-      orderBy: { number: "asc" }
+      orderBy: { number: { sort: "asc", nulls: "last" } }
     });
     const grouped = await this.prisma.client.vote.groupBy({
       by: ["candidateId"],

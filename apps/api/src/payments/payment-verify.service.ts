@@ -230,7 +230,7 @@ export class PaymentVerifyService {
           for (const t of tickets) wanted.set(t.ticketTypeId, (wanted.get(t.ticketTypeId) ?? 0) + 1);
           // Même verrou que la vente (ordre fixe : pas d'interblocage).
           for (const ticketTypeId of [...wanted.keys()].sort()) {
-            await trx.$queryRaw`SELECT id FROM "TicketType" WHERE id = ${ticketTypeId} FOR UPDATE`;
+            await trx.$queryRaw`SELECT id FROM TicketType WHERE id = ${ticketTypeId} FOR UPDATE`;
             const type = await trx.ticketType.findUnique({ where: { id: ticketTypeId }, select: { quantity: true } });
             const held = await trx.ticket.count({ where: { ticketTypeId, status: { in: SEAT_HOLDING_STATUSES } } });
             if (!type || held + (wanted.get(ticketTypeId) ?? 0) > type.quantity) throw new LateRecoveryRefused("sold_out");

@@ -4,7 +4,9 @@ let _prisma: PrismaClient | null = null;
 
 function getPrisma(): PrismaClient {
   if (!_prisma) {
-    _prisma = new PrismaClient();
+    // READ COMMITTED : le REPEATABLE READ par défaut de MySQL ferait relire un
+    // instantané périmé juste après un SELECT … FOR UPDATE (stock de billets, soldes).
+    _prisma = new PrismaClient({ transactionOptions: { isolationLevel: "ReadCommitted" } });
   }
   return _prisma;
 }

@@ -13,8 +13,8 @@ on:
 env:
   NODE_ENV: test
   MAIL_RESEND_API_KEY: ""
-  DATABASE_URL: "postgresql://votezpro:votezpro_dev@localhost:5433/votezpro_test"
-  TEST_DATABASE_URL: "postgresql://votezpro:votezpro_dev@localhost:5433/votezpro_test"
+  DATABASE_URL: "mysql://votezpro:votezpro_dev@localhost:3307/votezpro_test"
+  TEST_DATABASE_URL: "mysql://votezpro:votezpro_dev@localhost:3307/votezpro_test"
 
 jobs:
   typecheck-and-lint:
@@ -62,16 +62,17 @@ jobs:
   api-tests:
     runs-on: ubuntu-24.04
     services:
-      postgres:
-        image: postgres:16
+      mysql:
+        image: mariadb:10.11
         env:
-          POSTGRES_USER: votezpro
-          POSTGRES_PASSWORD: votezpro_dev
-          POSTGRES_DB: votezpro_test
+          MARIADB_USER: votezpro
+          MARIADB_PASSWORD: votezpro_dev
+          MARIADB_DATABASE: votezpro_test
+          MARIADB_ROOT_PASSWORD: votezpro_root
         ports:
-          - 5433:5432
+          - 3307:3306
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -101,7 +102,7 @@ jobs:
         working-directory: apps/api
         env:
           NODE_ENV: test
-          DATABASE_URL: postgresql://votezpro:votezpro_dev@localhost:5433/votezpro_test
+          DATABASE_URL: mysql://votezpro:votezpro_dev@localhost:3307/votezpro_test
         run: npm run test:offers
 
   # Parcours navigateur (Playwright) : vote, organisateur, admin, et
@@ -111,16 +112,17 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     services:
-      postgres:
-        image: postgres:16
+      mysql:
+        image: mariadb:10.11
         env:
-          POSTGRES_USER: votezpro
-          POSTGRES_PASSWORD: votezpro_dev
-          POSTGRES_DB: votezpro_test
+          MARIADB_USER: votezpro
+          MARIADB_PASSWORD: votezpro_dev
+          MARIADB_DATABASE: votezpro_test
+          MARIADB_ROOT_PASSWORD: votezpro_root
         ports:
-          - 5433:5432
+          - 3307:3306
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -144,7 +146,7 @@ jobs:
       - name: Run e2e suite (Playwright)
         working-directory: apps/web
         env:
-          TEST_DATABASE_URL: postgresql://votezpro:votezpro_dev@localhost:5433/votezpro_test
+          TEST_DATABASE_URL: mysql://votezpro:votezpro_dev@localhost:3307/votezpro_test
         run: npx playwright test --reporter=line
 
       - name: Upload Playwright traces on failure

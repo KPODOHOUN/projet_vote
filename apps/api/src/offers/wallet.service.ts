@@ -55,13 +55,14 @@ export class WalletService {
     const db = this.db(tx);
     const existing = await db.organizerWallet.findUnique({ where: { tenantId } });
     if (existing) return existing;
-    // INSERT … ON CONFLICT DO NOTHING : deux premiers crédits simultanés ne
-    // lèvent pas d'erreur (un échec de contrainte annulerait la transaction
-    // Postgres de l'appelant, sans reprise possible).
+    // INSERT … ON DUPLICATE KEY sans effet : deux premiers crédits simultanés ne
+    // lèvent pas d'erreur de contrainte dans la transaction de l'appelant. Dates
+    // passées par l'application : NOW() suivrait le fuseau du serveur, pas UTC.
+    const now = new Date();
     await db.$executeRaw`
-      INSERT INTO "OrganizerWallet" ("id", "tenantId", "withdrawableCfa", "heldCfa", "createdAt", "updatedAt")
-      VALUES (${`wal_${randomUUID()}`}, ${tenantId}, 0, 0, NOW(), NOW())
-      ON CONFLICT ("tenantId") DO NOTHING`;
+      INSERT INTO OrganizerWallet (id, tenantId, withdrawableCfa, heldCfa, createdAt, updatedAt)
+      VALUES (${`wal_${randomUUID()}`}, ${tenantId}, 0, 0, ${now}, ${now})
+      ON DUPLICATE KEY UPDATE tenantId = tenantId`;
     return db.organizerWallet.findUniqueOrThrow({ where: { tenantId } });
   }
 

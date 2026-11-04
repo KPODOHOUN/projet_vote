@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
 
@@ -75,6 +76,14 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Image Docker (deploy/hostinger) : serveur autonome sans node_modules complet.
+  ...(process.env.NEXT_OUTPUT_STANDALONE === "true"
+    ? { output: "standalone" as const, outputFileTracingRoot: path.join(__dirname, "../..") }
+    : {}),
+  experimental: {
+    // Évite d'embarquer tout le paquet parapluie radix-ui sur chaque page.
+    optimizePackageImports: ["radix-ui", "framer-motion"]
+  },
   // Polices lues à l'exécution par le rendu des billets : à embarquer explicitement.
   outputFileTracingIncludes: {
     "/t/[ticketId]/image": ["./assets/fonts/*.ttf"]
@@ -96,6 +105,8 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    // Les images optimisées restent en cache 30 jours au lieu d'être recalculées.
+    minimumCacheTTL: 2_592_000,
     remotePatterns: [
       { protocol: "https", hostname: "res.cloudinary.com" },
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
@@ -113,6 +124,7 @@ const nextConfig: NextConfig = {
   }
 };
 
-export default withSentryConfig(nextConfig, {
-  silent: true
-});
+// Sans DSN, Sentry n'est pas branché au build : aucun poids inutile côté navigateur.
+export default process.env.NEXT_PUBLIC_SENTRY_DSN
+  ? withSentryConfig(nextConfig, { silent: true })
+  : nextConfig;

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import type React from "react";
-import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, LazyMotion, MotionConfig, domAnimation, m, useReducedMotion } from "framer-motion";
 import { Check } from "lucide-react";
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
@@ -13,7 +13,11 @@ const EASE_OUT = [0.22, 1, 0.36, 1] as const;
  * framer coupe lui-même les déplacements, seuls les fondus restent.
  */
 export function LandingMotion({ children }: { children: React.ReactNode }) {
-  return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
+  return (
+    <LazyMotion features={domAnimation}>
+      <MotionConfig reducedMotion="user">{children}</MotionConfig>
+    </LazyMotion>
+  );
 }
 
 /** Apparition au défilement. */
@@ -28,7 +32,7 @@ export function Reveal({
   delay?: number;
   as?: "div" | "li";
 }) {
-  const Tag = as === "li" ? motion.li : motion.div;
+  const Tag = as === "li" ? m.li : m.div;
   return (
     <Tag
       className={className}
@@ -57,7 +61,7 @@ export function HeroVisual({ toastTitle, toastBody }: { toastTitle: string; toas
           className="aspect-[16/11] w-full object-cover object-top"
         />
       </div>
-      <motion.div
+      <m.div
         className="absolute bottom-0 left-0 w-[30%] overflow-hidden rounded-2xl border border-border bg-white shadow-[0_24px_48px_-20px_rgba(15,23,42,0.45)]"
         animate={{ y: [0, -8, 0] }}
         transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
@@ -70,8 +74,8 @@ export function HeroVisual({ toastTitle, toastBody }: { toastTitle: string; toas
           sizes="(min-width: 1024px) 170px, 30vw"
           className="aspect-[555/1000] w-full object-cover object-top"
         />
-      </motion.div>
-      <motion.div
+      </m.div>
+      <m.div
         aria-hidden="true"
         className="absolute -right-2 top-[10%] flex items-center gap-3 rounded-xl border border-border bg-white px-4 py-3 text-sm shadow-[0_16px_32px_-16px_rgba(15,23,42,0.4)] sm:-right-5"
         initial={{ opacity: 0, x: 24, scale: 0.96 }}
@@ -85,7 +89,7 @@ export function HeroVisual({ toastTitle, toastBody }: { toastTitle: string; toas
           <span className="block font-semibold text-slate-900">{toastTitle}</span>
           <span className="block text-slate-600">{toastBody}</span>
         </span>
-      </motion.div>
+      </m.div>
     </div>
   );
 }
@@ -175,7 +179,7 @@ export function StyleSwitcher({ pickLabel }: { pickLabel: string }) {
         <div aria-hidden="true" className="absolute inset-x-3 -bottom-1.5 top-1.5 rounded-2xl border border-border bg-white" />
         <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border border-border bg-white shadow-[0_30px_60px_-30px_rgba(15,23,42,0.4)]">
           <AnimatePresence initial={false} mode="popLayout">
-            <motion.div
+            <m.div
               key={current.name}
               className="absolute inset-0"
               initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 1.03 }}
@@ -191,7 +195,7 @@ export function StyleSwitcher({ pickLabel }: { pickLabel: string }) {
                 sizes="(min-width: 768px) 420px, 90vw"
                 className="h-full w-full object-cover object-top"
               />
-            </motion.div>
+            </m.div>
           </AnimatePresence>
         </div>
       </div>

@@ -8,7 +8,7 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "npm run build --workspaces --if-present",
+    "build": "npm run db:generate && npm run build --workspace=@votezpro/shared && npm run build --workspace=@votezpro/db && npm run build --workspace=@votezpro/api && npm run build --workspace=@votezpro/web",
     "dev": "npm run dev --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
     "lint:check": "eslint \"apps/api/src/**/*.ts\" \"packages/*/src/**/*.ts\"",
@@ -16,7 +16,13 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "db:generate": "npm run db:generate --workspace=@votezpro/db",
     "db:seed": "npm run db:seed --workspace=@votezpro/db",
-    "db:migrate:deploy": "npm run db:migrate:deploy --workspace=@votezpro/db"
+    "db:migrate:deploy": "npm run db:migrate:deploy --workspace=@votezpro/db",
+    "local:fast": "bash scripts/local-fast.sh",
+    "db:up": "docker compose -f infra/mysql/docker-compose.yml up -d --wait",
+    "db:down": "docker compose -f infra/mysql/docker-compose.yml down",
+    "test:e2e": "npm run test:e2e --workspace=@votezpro/web",
+    "test:smoke": "npm run test:smoke --workspace=@votezpro/web",
+    "build:zip": "python3 scripts/build-hostinger-zip.py"
   },
   "engines": {
     "node": ">=20.11.0"

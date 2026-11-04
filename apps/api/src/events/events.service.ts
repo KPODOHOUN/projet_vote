@@ -253,7 +253,7 @@ export class EventsService {
 
     return this.prisma.client.candidate.findMany({
       where: { eventId: event.id },
-      orderBy: [{ number: "asc" }, { createdAt: "asc" }]
+      orderBy: [{ number: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }]
     });
   }
 

@@ -414,7 +414,7 @@ export class TicketsService {
     // Une seule transaction, verrou sur le type de billet : deux achats
     // simultanés passent l'un après l'autre, le stock ne peut pas être dépassé.
     const { tickets, transaction } = await this.prisma.client.$transaction(async (trx) => {
-      await trx.$queryRaw`SELECT id FROM "TicketType" WHERE id = ${input.ticketTypeId} FOR UPDATE`;
+      await trx.$queryRaw`SELECT id FROM TicketType WHERE id = ${input.ticketTypeId} FOR UPDATE`;
       const ticketType = await trx.ticketType.findFirst({
         where: { id: input.ticketTypeId, eventId: event.id, status: TicketTypeStatus.ACTIVE }
       });

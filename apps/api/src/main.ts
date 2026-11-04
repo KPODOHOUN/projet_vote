@@ -3,6 +3,7 @@ import { NestFactory } from "@nestjs/core";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import { randomUUID } from "crypto";
+import type { Server } from "http";
 import type { NextFunction, Request, Response } from "express";
 import { AppModule } from "./app.module";
 import { AllExceptionsFilter } from "./common/all-exceptions.filter";
@@ -11,6 +12,26 @@ import { ObservabilityService } from "./observability/observability.service";
 import { initSentry } from "./observability/sentry";
 import { env } from "./config/env";
 import { trustedEdgeClientIp } from "./common/edge-client-ip";
+
+/**
+ * Lancée par server.js (hébergement web Hostinger) avec un canal IPC : l'API
+ * s'arrête dès que server.js disparaît, même tué sans préavis. Sans cela, une
+ * API orpheline survivrait au redéploiement avec l'ancienne version du code.
+ */
+const parentIpc = process.env.API_PARENT_IPC === "1" && typeof process.send === "function";
+if (parentIpc) {
+  process.once("disconnect", () => {
+    process.kill(process.pid, "SIGTERM");
+    setTimeout(() => process.exit(0), 10_000).unref();
+  });
+}
+
+/** Port réellement ouvert, transmis à server.js (PORT=0 : port libre choisi par le système). */
+function reportListeningPort(server: Server): void {
+  if (!parentIpc || !process.connected) return;
+  const address = server.address();
+  process.send?.({ type: "api-listening", port: typeof address === "object" && address ? address.port : null });
+}
 
 async function bootstrap() {
   initSentry();
@@ -85,7 +106,10 @@ async function bootstrap() {
   // Drain on SIGTERM/SIGINT (Cloud Run reaps containers with SIGTERM): runs
   // every provider's onApplicationShutdown, notably PrismaService.$disconnect().
   app.enableShutdownHooks();
-  await app.listen(process.env.PORT ? Number(process.env.PORT) : 3001);
+  const port = process.env.PORT ? Number(process.env.PORT) : 3001;
+  // API_HOST=127.0.0.1 : API joignable seulement par le site, sur la même machine.
+  await (process.env.API_HOST ? app.listen(port, process.env.API_HOST) : app.listen(port));
+  reportListeningPort(app.getHttpServer() as Server);
 }
 
 void bootstrap();

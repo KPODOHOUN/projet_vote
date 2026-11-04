@@ -10,7 +10,7 @@ process.env.E2E_API_BASE_URL ??= "http://127.0.0.1:3011/api/v1";
 // afin que les specs ne polluent jamais la base de développement.
 // Exportée aussi vers les specs qui ouvrent leur propre client Prisma.
 const e2eDatabaseUrl = (process.env.TEST_DATABASE_URL ??=
-  "postgresql://votezpro:votezpro_dev@localhost:5433/votezpro_test");
+  "mysql://votezpro:votezpro_dev@localhost:3307/votezpro_test");
 
 export default defineConfig({
   testDir: "./tests/e2e",

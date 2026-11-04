@@ -32,7 +32,7 @@ const _initPaymentSchema = z.object({
   eventId: z.string().min(1),
   voteId: z.string().min(1).optional(),
   amountCfa: z.number().int().positive().max(5_000_000),
-  idempotencyKey: z.string().min(16),
+  idempotencyKey: z.string().min(16).max(255),
   requestFingerprint: z.string().min(8).optional()
 });
 
@@ -41,7 +41,7 @@ const initPublicPaymentSchema = z.object({
   eventSlug: z.string().min(3).max(80),
   voteId: z.string().min(1),
   amountCfa: z.number().int().positive().max(5_000_000),
-  idempotencyKey: z.string().min(16),
+  idempotencyKey: z.string().min(16).max(255),
   requestFingerprint: z.string().min(8).optional(),
   // Payer MSISDN: mobile-money push targets this phone. Required because the
   // server (not a client widget) initiates the USSD prompt for FeexPay/FedaPay.
@@ -119,7 +119,7 @@ export class PaymentsService {
       eventId: z.string().min(1),
       candidateId: z.string().min(1),
       votesCount: z.number().int().positive().max(1_000_000),
-      idempotencyKey: z.string().min(16),
+      idempotencyKey: z.string().min(16).max(255),
       payerPhone: z.string().min(8).max(20),
       operator: z.string().min(2).max(20).optional()
     });

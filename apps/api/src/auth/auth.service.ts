@@ -1,5 +1,5 @@
 import { ConflictException, BadRequestException, ForbiddenException, Injectable, Logger, ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
-import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "crypto";
+import { createHash, createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from "crypto";
 import { AuthOtpPurpose, InvitationStatus, UserRole, type Prisma } from "@prisma/client";
 import { compare, hash } from "bcryptjs";
 import { SignJWT, errors as joseErrors, jwtVerify } from "jose";
@@ -168,16 +168,17 @@ export class AuthService {
 
   /**
    * Réserve une tentative AVANT de vérifier le mot de passe : le compteur est
-   * incrémenté atomiquement (INSERT … ON CONFLICT), donc des requêtes parallèles
+   * incrémenté atomiquement (INSERT … ON DUPLICATE KEY), donc des requêtes parallèles
    * ne testent jamais plus de MAX_LOGIN_ATTEMPTS mots de passe.
    */
   private async reserveLoginAttempt(tenantSlug: string, email: string) {
     const identifier = this.getAttemptKey(tenantSlug, email);
-    const row = await this.prisma.client.loginAttempt.upsert({
-      where: { identifier },
-      create: { identifier, count: 1 },
-      update: { count: { increment: 1 } }
-    });
+    const now = new Date();
+    await this.prisma.client.$executeRaw`
+      INSERT INTO LoginAttempt (id, identifier, count, createdAt, updatedAt)
+      VALUES (${`la_${randomUUID()}`}, ${identifier}, 1, ${now}, ${now})
+      ON DUPLICATE KEY UPDATE count = count + 1, updatedAt = ${now}`;
+    const row = await this.prisma.client.loginAttempt.findUniqueOrThrow({ where: { identifier } });
     if (row.count > MAX_LOGIN_ATTEMPTS) {
       await this.lockLogin(identifier);
       throw new UnauthorizedException(

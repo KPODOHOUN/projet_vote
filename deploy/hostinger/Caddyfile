@@ -1,0 +1,8 @@
+# HTTPS automatique (Let's Encrypt) dès que le DNS de {$DOMAIN} pointe vers le VPS.
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy web:3000 {
+		# Écrase toute valeur envoyée par le client : le front s'y fie pour l'IP du visiteur.
+		header_up X-Real-IP {remote_host}
+	}
+}

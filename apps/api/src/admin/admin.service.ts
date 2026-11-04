@@ -63,7 +63,7 @@ export class AdminService {
       : { tenantId: user.tenantId };
 
     if (parsedQuery.action) {
-      where.action = { contains: parsedQuery.action, mode: "insensitive" };
+      where.action = { contains: parsedQuery.action };
     }
     if (parsedQuery.actorUserId) {
       where.actorUserId = parsedQuery.actorUserId;
@@ -207,7 +207,7 @@ export class AdminService {
           };
 
     if (parsedQuery.email) {
-      where.email = { contains: parsedQuery.email, mode: "insensitive" };
+      where.email = { contains: parsedQuery.email };
     }
 
     const items = parsedQuery.cursor

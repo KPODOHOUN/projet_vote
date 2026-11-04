@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
@@ -150,7 +150,7 @@ model Tenant {
   slug             String           @unique
   displayName      String
   // Organizer-level branding defaults, inherited by events that don't override.
-  logoUrl          String?
+  logoUrl          String? @db.Text
   brandColor       String?
   // Organizer-level PSP routing choice. Null = inherit platform default.
   provider         PaymentProvider?
@@ -158,7 +158,7 @@ model Tenant {
   // NEVER stored in plaintext: payoutPhoneEnc is AES-256-GCM encrypted and
   // payoutPhoneLast4 is kept for display only (consistent with voter-phone).
   payoutNetwork    String?
-  payoutPhoneEnc   String?
+  payoutPhoneEnc   String? @db.Text
   payoutPhoneLast4 String?
   // Dernier changement du numéro de retrait : aucun retrait dans les 24 h qui suivent.
   payoutUpdatedAt  DateTime?
@@ -186,12 +186,12 @@ enum AuthEmailTokenPurpose {
 model User {
   id           String   @id @default(cuid())
   tenantId     String
-  email        String
+  email        String @db.VarChar(320)
   passwordHash String?
   firstName    String?
   lastName     String?
   phone        String?
-  photoUrl     String?
+  photoUrl     String? @db.Text
   role         UserRole
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -201,7 +201,7 @@ model User {
 
   // Platform suspension — blocks login and invalidates active sessions.
   suspendedAt     DateTime?
-  suspendedReason String?
+  suspendedReason String? @db.Text
 
   // Privacy policy acceptance, captured once at account creation (organizer
   // onboarding). The voter journey no longer carries any consent step.
@@ -261,7 +261,7 @@ model WalletLedgerEntry {
   eventId      String?
   paymentId    String?
   withdrawalId String?
-  note         String?
+  note         String? @db.Text
   createdAt    DateTime         @default(now())
 
   wallet OrganizerWallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
@@ -275,11 +275,11 @@ model WithdrawalRequest {
   tenantId          String
   amountCfa         Int
   status            WithdrawalStatus @default(PENDING)
-  rejectReason      String?
+  rejectReason      String? @db.Text
   // Numéro de retrait figé à la demande (chiffré, 4 derniers chiffres en clair) :
   // un changement ultérieur du numéro ne détourne pas une demande en cours.
   payoutNetwork     String?
-  payoutPhoneEnc    String?
+  payoutPhoneEnc    String? @db.Text
   payoutPhoneLast4  String?
   processedByUserId String?
   processedAt       DateTime?
@@ -314,9 +314,9 @@ model OAuthAccount {
   userId            String
   provider          String // "google" | "facebook"
   providerAccountId String // The user's unique ID from the provider
-  email             String?
-  displayName       String?
-  photoUrl          String?
+  email             String? @db.Text
+  displayName       String? @db.Text
+  photoUrl          String? @db.Text
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
@@ -337,13 +337,13 @@ model Event {
   startsAt         DateTime
   endsAt           DateTime
   // Per-event branding. Null fields inherit from the owning organizer (Tenant).
-  tagline          String?
-  logoUrl          String?
+  tagline          String? @db.Text
+  logoUrl          String? @db.Text
   brandColor       String?
   // Public page layout template (how candidates are displayed on /e/{slug}).
   layout           EventLayout         @default(GRID)
   // Image de couverture (import Cloudinary), style de page et police des titres.
-  coverUrl         String?
+  coverUrl         String? @db.Text
   pageStyle        EventPageStyle      @default(AFFICHE)
   fontStyle        EventFontStyle      @default(FESTIVAL)
   heroBackground   EventHeroBackground @default(IMAGE)
@@ -381,7 +381,7 @@ model TicketType {
   id           String           @id @default(cuid())
   eventId      String
   name         String
-  description  String?
+  description  String? @db.Text
   priceCfa     Int
   quantity     Int
   maxPerPerson Int              @default(10)
@@ -405,9 +405,9 @@ model Ticket {
   id                   String       @id @default(cuid())
   ticketTypeId         String
   eventId              String
-  holderName           String?
+  holderName           String? @db.Text
   holderPhone          String?
-  holderEmail          String?
+  holderEmail          String? @db.Text
   qrSecret             String       @unique
   status               TicketStatus @default(RESERVED)
   reservedAt           DateTime     @default(now())
@@ -435,7 +435,7 @@ model Candidate {
   id        String   @id @default(cuid())
   eventId   String
   fullName  String
-  photoUrl  String?
+  photoUrl  String? @db.Text
   /// Numéro d'affichage optionnel (badge). Les liens publics utilisent publicRef.
   number    Int?
   /// Identifiant public non devinable pour /e/{eventSlug}/c/{publicRef}
@@ -477,7 +477,7 @@ model Vote {
   // Platform-admin cancellation (god-mode). A cancelled vote is excluded from
   // every tally and revenue figure; the row is kept for audit (soft-void).
   cancelledAt       DateTime?
-  cancelledReason   String?
+  cancelledReason   String? @db.Text
   cancelledByUserId String?
 
   event     Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
@@ -493,7 +493,7 @@ model Vote {
 
 model IdempotencyKey {
   id          String   @id @default(cuid())
-  key         String   @unique
+  key         String   @unique @db.VarChar(255)
   scope       String
   createdAt   DateTime @default(now())
   expiresAt   DateTime
@@ -506,7 +506,7 @@ model PaymentTransaction {
   eventId        String
   voteId         String?         @unique
   provider       PaymentProvider
-  providerRef    String?         @unique
+  providerRef    String?         @unique @db.VarChar(255)
   amountCfa      Int
   // Number of vote units this row represents. When voteUnitPriceCfa is set on
   // the event, votesCount = amountCfa / voteUnitPriceCfa (e.g. 10 votes at 100
@@ -521,7 +521,7 @@ model PaymentTransaction {
   purpose        PaymentPurpose  @default(VOTE)
   // Platform commission captured on this payment (computed at confirmation).
   commissionCfa  Int?
-  idempotencyKey String          @unique
+  idempotencyKey String          @unique @db.VarChar(255)
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 
@@ -569,7 +569,7 @@ model AuthSession {
   expiresAt            DateTime
   revokedAt            DateTime?
   rotatedFromSessionId String?
-  userAgent            String?
+  userAgent            String? @db.Text
   ipAddress            String?
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
@@ -587,7 +587,7 @@ model AuthSession {
 // tenant slug. Rows are cleared on successful login and purged by maintenance.
 model LoginAttempt {
   id          String    @id @default(cuid())
-  identifier  String    @unique // lowercased `${tenantSlug}:${email}`
+  identifier  String    @unique @db.VarChar(512) // lowercased `${tenantSlug}:${email}`
   count       Int       @default(0)
   lockedUntil DateTime?
   createdAt   DateTime  @default(now())
@@ -601,7 +601,7 @@ model LoginAttempt {
 model PlatformSetting {
   id              String   @id @default(cuid())
   key             String   @unique
-  value           String
+  value           String @db.Text
   updatedByUserId String
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -611,7 +611,7 @@ model PlatformSetting {
 model PlatformSecret {
   id              String   @id @default(cuid())
   key             String   @unique
-  cipherText      String
+  cipherText      String @db.Text
   iv              String
   authTag         String
   updatedByUserId String
@@ -632,7 +632,7 @@ model VaultEntry {
   amountCfa      Int
   occurredAt     DateTime
   actorUserId    String?
-  cipherText     String
+  cipherText     String @db.MediumText
   iv             String
   authTag        String
   createdAt      DateTime @default(now())
@@ -662,7 +662,7 @@ model VaultUnlockChallenge {
 model Invitation {
   id              String           @id @default(cuid())
   tenantId        String
-  email           String
+  email           String @db.VarChar(320)
   role            UserRole
   tokenHash       String           @unique
   status          InvitationStatus @default(PENDING)
@@ -718,9 +718,9 @@ model Notification {
 // Display partners shown on the public website carousel.
 model DisplayPartner {
   id         String   @id @default(cuid())
-  name       String // Company/organization name
-  logoUrl    String // Logo image URL
-  websiteUrl String? // Optional link
+  name       String @db.Text // Company/organization name
+  logoUrl    String @db.Text // Logo image URL
+  websiteUrl String? @db.Text // Optional link
   sortOrder  Int      @default(0)
   active     Boolean  @default(true)
   createdAt  DateTime @default(now())
@@ -732,7 +732,7 @@ model DisplayPartner {
 // Admin access keys for programmatic API access.
 model AdminApiKey {
   id              String    @id @default(cuid())
-  label           String // Human-readable name
+  label           String @db.Text // Human-readable name
   keyHash         String    @unique // SHA-256 of the raw key
   keyPrefix       String // First 8 chars for identification
   createdByUserId String
@@ -768,7 +768,7 @@ model CommissionRate {
   tenantId        String
   bps             Int
   effectiveFrom   DateTime
-  reason          String?
+  reason          String? @db.Text
   createdByUserId String
   createdAt       DateTime @default(now())
 
@@ -794,17 +794,17 @@ model EventContract {
   templateVersion String
   status          ContractStatus @default(PENDING_SIGNATURE)
   snapshot        Json
-  contentText     String
+  contentText     String @db.MediumText
   contentHash     String
   generatedAt     DateTime       @default(now())
   signedAt        DateTime?
   signedByUserId  String?
-  signerName      String?
-  signerEmail     String?
-  signatureImage  String?
+  signerName      String? @db.Text
+  signerEmail     String? @db.Text
+  signatureImage  String? @db.MediumText
   otpVerifiedAt   DateTime?
   signerIp        String?
-  signerUserAgent String?
+  signerUserAgent String? @db.Text
   supersededAt    DateTime?
   // PDF signé original, conservé à l'identique et servi à chaque téléchargement.
   signedPdf       Bytes?
