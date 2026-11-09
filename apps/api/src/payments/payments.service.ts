@@ -25,6 +25,13 @@ import { env } from "../config/env";
 import { OfferSettingsService } from "../offers/offer-settings.service";
 import { assertVotingOpen } from "../events/event-lifecycle";
 
+/**
+ * Prestataires à checkout hébergé (redirection) plutôt qu'à push USSD direct :
+ * `initPayin` renvoie une `redirectUrl`, l'opérateur/numéro sont saisis sur la
+ * page du prestataire, et aucune validation réseau in-app ne s'applique.
+ */
+const REDIRECT_PROVIDERS: ReadonlySet<PaymentProvider> = new Set([PaymentProvider.SEBPAY]);
+
 /** Entrée commune de création d'un paiement (vote public ou votes ajoutés). */
 type InitPaymentInput = z.infer<typeof _initPaymentSchema>;
 const _initPaymentSchema = z.object({
@@ -48,7 +55,10 @@ const initPublicPaymentSchema = z.object({
   payerPhone: z.string().min(8).max(20),
   // Réseau mobile money explicite (pan-africain). Optionnel : détection Bénin
   // par défaut si absent. Validé contre la liste blanche au moment du push.
-  operator: z.string().min(2).max(20).optional()
+  operator: z.string().min(2).max(20).optional(),
+  // Prestataires à checkout hébergé (SebPay) : page où renvoyer le votant après
+  // paiement. Validée même-origine côté serveur (anti-redirection ouverte).
+  returnUrl: z.string().url().max(2048).optional()
 });
 
 const publicPaymentStatusSchema = z
@@ -250,7 +260,8 @@ export class PaymentsService {
       amountCfa: input.amountCfa,
       payerPhone: input.payerPhone,
       operator: input.operator,
-      description: `Vote — ${event.title}`
+      description: `Vote — ${event.title}`,
+      returnUrl: input.returnUrl
     });
     // Opaque capability token so the front can poll status without ever putting
     // the voter's phone (PII) in a URL query string.
@@ -275,6 +286,8 @@ export class PaymentsService {
     payerPhone: string;
     operator?: string | undefined;
     description: string;
+    /** Prestataires à checkout hébergé : page de retour après paiement (validée même-origine). */
+    returnUrl?: string | undefined;
   }) {
     const tx = await this.prisma.client.paymentTransaction.findUnique({
       where: { id: args.transactionId }
@@ -291,9 +304,20 @@ export class PaymentsService {
       };
     }
 
-    const { operator, phoneNumber } = await this.acceptedNetworkOrFail(tx.id, tx.provider, args.operator, args.payerPhone);
     const gateway = this.pspRegistry.get(tx.provider);
     const creds = await this.pspRegistry.resolvePlatformCredentials(tx.provider);
+    const redirectProvider = REDIRECT_PROVIDERS.has(tx.provider);
+
+    // Push direct (FeexPay/FedaPay) : réseau + numéro validés avant l'envoi USSD.
+    // Checkout hébergé (SebPay) : l'opérateur est choisi sur la page du
+    // prestataire, donc aucune validation réseau in-app ; le numéro n'est qu'une
+    // info client facultative.
+    let operator = "";
+    let phoneNumber = args.payerPhone;
+    if (!redirectProvider) {
+      ({ operator, phoneNumber } = await this.acceptedNetworkOrFail(tx.id, tx.provider, args.operator, args.payerPhone));
+    }
+
     let payin: Awaited<ReturnType<typeof gateway.initPayin>>;
     try {
       payin = await gateway.initPayin(
@@ -303,7 +327,8 @@ export class PaymentsService {
           operator,
           customId: tx.id,
           description: args.description,
-          onReference: (reference) => this.attachProviderRef(tx.id, reference)
+          onReference: (reference) => this.attachProviderRef(tx.id, reference),
+          ...(redirectProvider ? { returnUrl: this.safeReturnUrl(args.returnUrl) } : {})
         },
         creds
       );
@@ -320,8 +345,26 @@ export class PaymentsService {
       transactionId: tx.id,
       provider: tx.provider,
       providerRef: payin.reference,
-      status: tx.status
+      status: tx.status,
+      // Checkout hébergé : URL vers laquelle le front redirige le payeur.
+      ...(payin.redirectUrl ? { redirectUrl: payin.redirectUrl } : {})
     };
+  }
+
+  /**
+   * N'accepte une URL de retour que si elle reste sur notre propre origine
+   * (APP_PUBLIC_URL) : empêche une redirection ouverte vers un site tiers via un
+   * `returnUrl` falsifié. Sinon on retombe sur le défaut de la passerelle.
+   */
+  private safeReturnUrl(raw: string | undefined): string | undefined {
+    if (!raw) return undefined;
+    try {
+      const base = new URL(env.APP_PUBLIC_URL);
+      const candidate = new URL(raw);
+      return candidate.origin === base.origin ? candidate.toString() : undefined;
+    } catch {
+      return undefined;
+    }
   }
 
   /** Réseaux proposés à l'organisateur (ajout de votes) : ceux du prestataire qui encaisse. */
@@ -588,6 +631,30 @@ export class PaymentsService {
   }
 
   /**
+   * Webhook SebPay (checkout hébergé). Même principe ADR-017 : aucun secret au
+   * payload. SebPay poste { status, checkout_session_id, metadata }, sans notre
+   * référence directe — on la lit dans `metadata.transactionId` (posée à la
+   * création de session), qui est notre providerRef, puis verify-by-pull
+   * (GET /checkout/sessions/{reference}) fait autorité. Réponse neutre pour que
+   * SebPay ne rejoue pas un payload inexploitable.
+   */
+  async processSebpayWebhook(payload: unknown) {
+    const parsed = z
+      .object({
+        external_reference: z.string().min(1).optional(),
+        metadata: z.object({ transactionId: z.string().min(1).optional() }).passthrough().optional()
+      })
+      .passthrough()
+      .parse(payload);
+    const reference = parsed.external_reference ?? parsed.metadata?.transactionId;
+    if (!reference) {
+      return { acknowledged: true, outcome: "rejected", reason: "missing_reference" } as const;
+    }
+    const result = await this.verifyService.verifyAndApplyByReference(reference);
+    return { acknowledged: true, ...result };
+  }
+
+  /**
    * ADR-017 webhook trigger. No HMAC, no body trust: we only extract the
    * provider reference and delegate to the verify-by-pull pipeline. Returns a
    * neutral acknowledgement so Feexpay does not retry on bad payloads.
@@ -615,6 +682,8 @@ export class PaymentsService {
     payerPhone: string;
     operator?: string | undefined;
     description: string;
+    /** Checkout hébergé (SebPay) : page de retour après paiement. */
+    returnUrl?: string | undefined;
   }) {
     if (env.API_PAYMENT_DEMO_MODE) {
       await this.assertNetworkAccepted(args.transactionId, args.operator, args.payerPhone);

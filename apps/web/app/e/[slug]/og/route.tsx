@@ -30,7 +30,21 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
         <div style={{ display: "flex", fontSize: title.length > 40 ? 64 : 88, fontWeight: 300, lineHeight: 1, textTransform: "uppercase", letterSpacing: "0.04em" }}>
           {title}
         </div>
-        <div style={{ display: "flex", fontSize: 28, fontWeight: 700, letterSpacing: "-0.01em" }}>SHADOMA</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          {/* Symbole bouton power en blanc (satori n'accepte pas next/image : data-URI inline). */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse (satori) ne supporte pas next/image */}
+          <img
+            width={34}
+            height={34}
+            src={
+              "data:image/svg+xml;utf8," +
+              "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'>" +
+              "<path fill='%23ffffff' fill-rule='evenodd' d='M32 2a30 30 0 1 0 0.01 0zM32 9.5a22.5 22.5 0 1 1-0.01 0zM32 12.5a19.5 19.5 0 1 0 0.01 0zM28 21a4 4 0 0 1 8 0v22a4 4 0 0 1-8 0z'/></svg>"
+            }
+            alt=""
+          />
+          <div style={{ display: "flex", fontSize: 28, fontWeight: 700, letterSpacing: "-0.01em" }}>SHADOMA</div>
+        </div>
       </div>
     ),
     {

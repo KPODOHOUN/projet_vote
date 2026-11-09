@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { useI18n } from "../../lib/i18n-provider";
 import { LoginForm } from "./login-form";
 import { RegisterForm } from "./register-form";
+import { Wordmark } from "../wordmark";
 
 export type AuthMode = "login" | "register";
 
@@ -104,7 +105,7 @@ export function AuthDialog({ open, onOpenChange, initialMode = "login", returnTo
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
-            <p className="text-sm font-extrabold tracking-tight text-primary">SHADOMA</p>
+            <Wordmark tone="dark" className="h-6 w-auto" />
             <h2 id="auth-dialog-title" className="mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
               {mode === "login" ? t("auth.dialog.titleLogin") : t("auth.dialog.titleRegister")}
             </h2>

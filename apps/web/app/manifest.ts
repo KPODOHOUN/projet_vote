@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
 
-// Manifest minimal (G3) : nom SHADOMA, icône existante (app/icon.svg), aucune image générée.
+// Manifest PWA : marque SHADOMA. Icône SVG vectorielle (onglet) + PNG app
+// (badge orange, bouton power) en 192/512, dont une version « maskable »
+// pour l'écran d'accueil Android. theme_color = orange de la marque.
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "SHADOMA",
@@ -9,8 +11,13 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",
-    theme_color: "#0f172a",
+    theme_color: "#FF5A1F",
     lang: "fr",
-    icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }]
+    icons: [
+      { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
+      { src: "/brand/icon-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/brand/icon-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/brand/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }
+    ]
   };
 }

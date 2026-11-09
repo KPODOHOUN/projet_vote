@@ -58,6 +58,10 @@ const contentSecurityPolicy = [
   "base-uri 'self'",
   "form-action 'self'",
   "object-src 'none'",
+  // Toute ressource chargée en http:// est basculée en https:// par le
+  // navigateur. Jusqu'ici seul le CDN Hostinger l'injectait ; on le pose
+  // nous-mêmes pour que la protection suive l'app sur tout hébergement.
+  "upgrade-insecure-requests",
   cspReportUri ? `report-uri ${cspReportUri}; report-to csp` : null
 ]
   .filter(Boolean)
@@ -66,6 +70,15 @@ const contentSecurityPolicy = [
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  // HSTS : le navigateur ne reparlera plus jamais au domaine en clair pendant
+  // deux ans, ce qui ferme la fenêtre de downgrade HTTP->HTTPS au premier
+  // contact. Posé seulement en production : en développement, un max-age sur
+  // localhost forcerait le HTTPS sur tous les projets locaux du port. `preload`
+  // est volontairement omis (inscription difficilement réversible) ; voir
+  // docs/deployment/security-headers.md pour l'activer.
+  ...(isDev
+    ? []
+    : [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }]),
   // Caméra : seulement pour le site lui-même (scanner des entrées), jamais pour un contenu tiers intégré.
   { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=()" },
   // L'éditeur d'apparence affiche la page publique dans une iframe du même site.
@@ -105,6 +118,12 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    // Optimiseur d'images Next DÉSACTIVÉ sur l'hébergement mutualisé Hostinger :
+    // son cache disque y plante (« LRUCache: calculateSize returned 0 ») en
+    // unhandledRejection, ce qui tue le process web qui relaie l'API → 502. Les
+    // images sont déjà pré-dimensionnées (logo, maquettes) ou servies par
+    // Cloudinary, donc l'optimiseur n'apporte rien ici.
+    unoptimized: true,
     // Les images optimisées restent en cache 30 jours au lieu d'être recalculées.
     minimumCacheTTL: 2_592_000,
     remotePatterns: [

@@ -9,9 +9,16 @@ import { env } from "../../config/env";
 import { PspRegistry } from "./psp.registry";
 import { FeexpayGateway } from "./feexpay.gateway";
 import { FedapayGateway } from "./fedapay.gateway";
+import { SebpayGateway } from "./sebpay.gateway";
 
 const prismaService = new PrismaService();
-const registry = new PspRegistry(prismaService, new PlatformSecretsService(prismaService), new FeexpayGateway(), new FedapayGateway());
+const registry = new PspRegistry(
+  prismaService,
+  new PlatformSecretsService(prismaService),
+  new FeexpayGateway(),
+  new FedapayGateway(),
+  new SebpayGateway()
+);
 
 before(() => assertTestDatabase());
 beforeEach(() => resetDatabase());

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useI18n } from "../lib/i18n-provider";
+import { Wordmark } from "./wordmark";
 
 export function LegalFooter() {
   const pathname = usePathname();
@@ -34,8 +35,8 @@ export function LegalFooter() {
   return (
     <footer className="border-t border-border bg-background" aria-label={t("footer.label")}>
       <div className="mx-auto w-[min(1160px,100%-2rem)] py-10">
-        <Link href="/" className="text-base font-extrabold tracking-tight text-slate-900">
-          SHADOMA
+        <Link href="/" className="inline-flex items-center" aria-label="SHADOMA">
+          <Wordmark tone="dark" withSlogan className="h-10 w-auto" />
         </Link>
         <nav className="mt-4" aria-label={t("footer.label")}>
           <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">

@@ -25,5 +25,9 @@ test("le tableau de bord exige une connexion", async ({ page }) => {
 test("les en-têtes de sécurité sont présents", async ({ request }) => {
   const headers = (await request.get("/")).headers();
   expect(headers["content-security-policy"]).toBeTruthy();
+  expect(headers["content-security-policy"]).toContain("upgrade-insecure-requests");
   expect(headers["x-content-type-options"]).toBe("nosniff");
+  // HSTS posé en production (absent en dev, cf. next.config.ts).
+  expect(headers["strict-transport-security"]).toContain("max-age=");
+  expect(headers["strict-transport-security"]).toContain("includeSubDomains");
 });

@@ -642,6 +642,15 @@ process.on("exit", () => {
   for (const child of children) child.kill("SIGTERM");
 });
 
+// Ce processus relaie /api/v1 vers l'API : il ne doit JAMAIS mourir pour une
+// promesse rejetée non gérée venue de Next (ex. le cache de l'optimiseur
+// d'images, « LRUCache: calculateSize returned 0 »). Sans ce garde-fou, Node 20
+// terminerait le process → le proxy tombe → 502 sur toute l'API. On journalise
+// et on continue ; une vraie panne de l'API reste visible via /_shadoma/status.
+process.on("unhandledRejection", (reason) => {
+  console.error(`[web] promesse rejetée non gérée (ignorée, process maintenu) : ${reason instanceof Error ? reason.message : reason}`);
+});
+
 const configuration = checkConfiguration();
 state.blocking = configuration.blocking;
 state.warnings = configuration.warnings;

@@ -120,6 +120,8 @@ export function resolvePayinNetwork(raw: string | undefined, provider: string): 
 const PROVIDER_NETWORKS: Readonly<Record<string, readonly string[]>> = {
   FEEXPAY: ["mtn", "moov", "celtiis"],
   FEDAPAY: ["mtn", "moov"]
+  // SEBPAY : volontairement absent. Checkout hébergé — l'opérateur est choisi
+  // sur la page de paiement SebPay, jamais dans l'app, donc aucun réseau in-app.
 };
 
 export function payinNetworksFor(provider: string): string[] {

@@ -19,6 +19,7 @@ import { PspRegistry } from "./payments/psp/psp.registry";
 import { FeexpayGateway } from "./payments/psp/feexpay.gateway";
 import { parseStrictProviderAmount } from "./payments/psp/parse-provider-amount";
 import { FedapayGateway } from "./payments/psp/fedapay.gateway";
+import { SebpayGateway } from "./payments/psp/sebpay.gateway";
 import type { PspCredentials, PspPayinInitInput, PspPayinInitResult } from "./payments/psp/psp.types";
 import type {
   FeexpayInitRequest,
@@ -104,7 +105,7 @@ const pspRegistry = new PspRegistry(
   prismaService,
   platformSecrets,
   feexpayGateway,
-  new FedapayGateway());
+  new FedapayGateway(), new SebpayGateway());
 const verifyService = new PaymentVerifyService(
   prismaService,
   notifications,

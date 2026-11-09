@@ -15,6 +15,9 @@ type InitPublicPaymentResponse = {
   // Opaque capability token: authorizes status polling without ever putting the
   // voter's phone (PII) in a URL query string.
   statusToken: string;
+  // Prestataires à checkout hébergé (SebPay) : page de paiement vers laquelle
+  // rediriger le votant. Absent pour les prestataires à push USSD direct.
+  redirectUrl?: string | null;
 };
 type PublicPaymentStatusResponse = {
   transactionId: string;
@@ -115,9 +118,20 @@ export function usePublicVotePayment(opts: { tenantSlug: string; eventSlug: stri
           requestFingerprint: args.voterPhone,
           // Payer MSISDN: the API pushes the mobile-money USSD prompt to this phone.
           payerPhone: args.voterPhone,
-          ...(args.operator ? { operator: args.operator } : {})
+          ...(args.operator ? { operator: args.operator } : {}),
+          // Checkout hébergé : où SebPay renvoie le votant après paiement (validé
+          // même-origine côté API). Ignoré par les prestataires à push direct.
+          returnUrl: window.location.href
         })
       });
+      // Checkout hébergé (SebPay) : on garde le paiement en cours pour reprendre
+      // le suivi au retour, puis on redirige le navigateur vers la page de
+      // paiement du prestataire. Le webhook confirmera le paiement côté serveur.
+      if (payment.redirectUrl) {
+        writePendingPayment(eventSlug, payment);
+        window.location.href = payment.redirectUrl;
+        return;
+      }
       setPaymentResult(payment);
       if (!FINAL_STATUSES.has(payment.status)) writePendingPayment(eventSlug, payment);
       setLivePaymentStatus({

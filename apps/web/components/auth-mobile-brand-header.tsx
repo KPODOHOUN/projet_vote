@@ -1,15 +1,16 @@
 import Link from "next/link";
+import { Wordmark } from "./wordmark";
 
 type AuthMobileBrandHeaderProps = {
   className?: string;
 };
 
-/** Wordmark texte (décision D7 : aucun fichier de logo SHADOMA fourni). */
+/** Logo officiel SHADOMA (sur fond clair des écrans d'auth). */
 export function AuthMobileBrandHeader({ className = "" }: AuthMobileBrandHeaderProps) {
   return (
     <div className={className}>
-      <Link href="/" className="inline-flex min-h-11 items-center text-lg font-extrabold tracking-tight text-slate-900">
-        SHADOMA
+      <Link href="/" className="inline-flex min-h-11 items-center" aria-label="SHADOMA">
+        <Wordmark tone="dark" className="h-7 w-auto" />
       </Link>
     </div>
   );

@@ -1,11 +1,30 @@
 # En-têtes de sécurité du front (Next.js)
 
 Définis dans `apps/web/next.config.ts` (`headers()`), appliqués à toutes les routes :
-`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options: SAMEORIGIN`
-et une CSP **appliquée** en production (`Content-Security-Policy`), en **Report-Only** en
-développement. `CSP_REPORT_ONLY=true` (figée au build) repasse en observation sans changer le code.
+`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options: SAMEORIGIN`,
+`Strict-Transport-Security` (production uniquement) et une CSP **appliquée** en production
+(`Content-Security-Policy`), en **Report-Only** en développement. `CSP_REPORT_ONLY=true`
+(figée au build) repasse en observation sans changer le code.
 
 L'API a déjà Helmet.
+
+## HSTS (`Strict-Transport-Security`)
+
+`max-age=63072000; includeSubDomains` (2 ans), posé **uniquement en production** : sur
+localhost un `max-age` forcerait le HTTPS sur tous les projets locaux du même port. Après le
+premier contact HTTPS, le navigateur refuse tout accès en clair au domaine et à ses
+sous-domaines pendant la durée du `max-age` — la fenêtre de downgrade au premier contact est
+fermée. La redirection HTTP→HTTPS reste en place en amont (CDN).
+
+**`preload` volontairement omis.** L'ajouter (`; preload`) puis soumettre le domaine sur
+<https://hstspreload.org> fige le HTTPS obligatoire dans les navigateurs eux-mêmes ; en sortir
+prend des mois. À n'activer que si **tous** les sous-domaines sont et resteront en HTTPS.
+
+## `upgrade-insecure-requests`
+
+Directive CSP qui bascule toute sous-ressource `http://` en `https://` côté navigateur. Elle
+était jusqu'ici seulement injectée par le CDN Hostinger ; elle est désormais posée par l'app
+pour suivre quel que soit l'hébergement.
 
 ## Collecte des violations (`CSP_REPORT_URI`)
 

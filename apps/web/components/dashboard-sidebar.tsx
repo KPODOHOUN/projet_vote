@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect, useMemo } from "react";
+import { Wordmark } from "./wordmark";
+import { BrandMark } from "./brand-mark";
 import {
   LayoutDashboard,
   Calendar,
@@ -94,10 +96,10 @@ export function DashboardSidebar() {
       >
         <div className="flex shrink-0 items-center gap-4 overflow-hidden border-b border-border p-6">
           {isCollapsed ? (
-            <span className="text-lg font-extrabold tracking-tight text-slate-900" aria-label="SHADOMA">S</span>
+            <BrandMark className="h-8 w-8" />
           ) : (
-            <Link href="/dashboard" className="truncate text-lg font-extrabold tracking-tight text-slate-900">
-              SHADOMA
+            <Link href="/dashboard" className="inline-flex items-center" aria-label="SHADOMA">
+              <Wordmark tone="dark" className="h-6 w-auto" />
             </Link>
           )}
         </div>

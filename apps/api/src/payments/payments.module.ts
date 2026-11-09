@@ -12,6 +12,7 @@ import { PaymentReconciliationService } from "./payment-reconciliation.service";
 import { InternalSchedulerService } from "./internal-scheduler.service";
 import { FeexpayGateway } from "./psp/feexpay.gateway";
 import { FedapayGateway } from "./psp/fedapay.gateway";
+import { SebpayGateway } from "./psp/sebpay.gateway";
 import { PspRegistry } from "./psp/psp.registry";
 
 @Module({
@@ -32,6 +33,7 @@ import { PspRegistry } from "./psp/psp.registry";
     // that routes by the organizer's choice (event → tenant → platform default).
     FeexpayGateway,
     FedapayGateway,
+    SebpayGateway,
     PspRegistry
   ],
   exports: [PaymentsService, PaymentVerifyService, PspRegistry]

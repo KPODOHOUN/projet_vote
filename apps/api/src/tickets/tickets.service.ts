@@ -123,7 +123,10 @@ const purchaseTicketSchema = z.object({
   holderEmail: z.string().email().optional(),
   operator: z.string().max(20).optional(),
   // Nom de chaque invité (billet i → guests[i]) ; vide = nom de l'acheteur.
-  guests: z.array(z.string().trim().max(120)).max(100).optional()
+  guests: z.array(z.string().trim().max(120)).max(100).optional(),
+  // Checkout hébergé (SebPay) : page de retour après paiement (validée
+  // même-origine côté API). Ignoré par les prestataires à push direct.
+  returnUrl: z.string().url().max(2048).optional()
 });
 
 const purchaseStatusSchema = z.object({
@@ -499,7 +502,7 @@ export class TicketsService {
       return { tickets, transaction };
     });
 
-    let payment: { status: PaymentStatus | string; statusToken: string };
+    let payment: { status: PaymentStatus | string; statusToken: string; redirectUrl?: string };
     try {
       payment = await this.payments.startTicketPayment({
         transactionId: transaction.id,
@@ -508,7 +511,8 @@ export class TicketsService {
         amountCfa: transaction.amountCfa,
         payerPhone: input.holderPhone,
         operator: input.operator,
-        description: `Billets — ${event.title}`
+        description: `Billets — ${event.title}`,
+        returnUrl: input.returnUrl
       });
     } catch (error) {
       // Le prestataire a refusé l'envoi : on libère tout de suite le stock. Si une
@@ -534,7 +538,9 @@ export class TicketsService {
         id: transaction.id,
         amountCfa: transaction.amountCfa,
         status: payment.status,
-        statusToken: payment.statusToken
+        statusToken: payment.statusToken,
+        // Checkout hébergé (SebPay) : URL de redirection du payeur, le cas échéant.
+        ...(payment.redirectUrl ? { redirectUrl: payment.redirectUrl } : {})
       }
     };
   }

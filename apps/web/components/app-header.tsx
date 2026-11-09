@@ -9,6 +9,7 @@ import type { MessageKey } from "../lib/i18n";
 import { authLoginUrl, authRegisterUrl } from "../lib/auth-navigation";
 import { useAuthModal } from "./auth/auth-modal-provider";
 import type { AuthMode } from "./auth/auth-dialog";
+import { Wordmark } from "./wordmark";
 
 /** Header marketing : wordmark, langue, « Connexion » en lien, un seul CTA. Aplat opaque, sans verre. */
 export function AppHeader() {
@@ -48,8 +49,8 @@ export function AppHeader() {
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-white/85 text-slate-900 backdrop-blur-md" role="banner">
       <div className="mx-auto flex h-16 w-[min(1160px,100%-2rem)] items-center justify-between gap-4">
-        <Link href="/" className="font-display text-lg font-extrabold tracking-[0.04em] text-slate-900" aria-label="SHADOMA">
-          SHADOMA
+        <Link href="/" className="inline-flex items-center" aria-label="SHADOMA">
+          <Wordmark tone="dark" className="h-7 w-auto" priority />
         </Link>
 
         {anchors.length ? (

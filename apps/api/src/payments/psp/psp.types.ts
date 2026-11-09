@@ -28,12 +28,25 @@ export interface PspPayinInitInput {
    * référence et la réconciliation tranche (aucun paiement encaissé sans trace).
    */
   onReference?: ((reference: string) => Promise<void>) | undefined;
+  /**
+   * Checkout hébergé uniquement (SebPay) : où renvoyer le payeur après la page
+   * de paiement (`returnUrl`) et où le prestataire poste le statut final
+   * (`callbackUrl`). Ignorés par les prestataires à push direct.
+   */
+  returnUrl?: string | undefined;
+  callbackUrl?: string | undefined;
 }
 
 export interface PspPayinInitResult {
   reference: string; // stored as PaymentTransaction.providerRef
   status: PspNormalizedStatus;
   amountCfa: number;
+  /**
+   * Prestataires à checkout hébergé (SebPay) : URL de la page de paiement vers
+   * laquelle rediriger le navigateur du payeur. Absent pour les prestataires à
+   * push direct (FeexPay/FedaPay), où l'invite USSD est déclenchée côté serveur.
+   */
+  redirectUrl?: string | undefined;
 }
 
 export interface PspStatusResult {

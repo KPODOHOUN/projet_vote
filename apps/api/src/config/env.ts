@@ -86,8 +86,17 @@ export const envSchema = z.object({
   FEDAPAY_BASE_URL: z.string().url().default("https://sandbox-api.fedapay.com/v1"),
   FEDAPAY_API_KEY: z.string().min(16).default("sk_sandbox_dev_only_fedapay_key_change_me_xxxx"),
   FEDAPAY_HTTP_TIMEOUT_MS: z.coerce.number().int().min(500).max(30_000).default(8_000),
+  // -- SebPay (checkout hébergé) -------------------------------------------
+  // Clés du dashboard « API développeur » : pk_/sk_ préfixés test_ (sandbox) ou
+  // live_ (production). Vide = absent (le superRefine ci-dessous l'exige en prod
+  // quand SEBPAY est le prestataire par défaut). Base URL déduite du préfixe des
+  // clés si laissée vide ; SEBPAY_BASE_URL ne sert qu'à viser un hôte précis.
+  SEBPAY_BASE_URL: z.string().url().optional(),
+  SEBPAY_PUBLIC_KEY: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(8).optional()),
+  SEBPAY_SECRET_KEY: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(8).optional()),
+  SEBPAY_HTTP_TIMEOUT_MS: z.coerce.number().int().min(500).max(30_000).default(8_000),
   // Platform-wide default PSP when neither event nor tenant pins one.
-  DEFAULT_PSP_PROVIDER: z.enum(["FEEXPAY", "FEDAPAY"]).default("FEEXPAY"),
+  DEFAULT_PSP_PROVIDER: z.enum(["FEEXPAY", "FEDAPAY", "SEBPAY"]).default("FEEXPAY"),
   // Platform settlement (Flow A) master account: where the platform's own
   // commission/activation/confiscation share is paid out.
   PLATFORM_PAYOUT_NETWORK: z.string().min(2).default("MTN"),
@@ -273,12 +282,17 @@ export const envSchema = z.object({
         key: "FEDAPAY_API_KEY",
         value: "sk_sandbox_dev_only_fedapay_key_change_me_xxxx"
       }
-    ]
-  } as const;
+    ],
+    // SebPay n'a pas de placeholder « interdit » unique : ses deux clés sont
+    // validées par préfixe (pk_/sk_) dans le bloc dédié plus bas.
+    SEBPAY: []
+  } as const satisfies Record<"FEEXPAY" | "FEDAPAY" | "SEBPAY", readonly { key: string; value: string }[]>;
 
   const forbidden = [
     ...alwaysForbidden,
-    ...pspForbiddenByProvider[value.DEFAULT_PSP_PROVIDER]
+    // `?? []` : garde-fou si un futur prestataire par défaut n'a pas d'entrée ici
+    // (évite un crash « not iterable » au démarrage, comme vu en prod sur SEBPAY).
+    ...(pspForbiddenByProvider[value.DEFAULT_PSP_PROVIDER] ?? [])
   ];
 
   for (const secret of forbidden) {
@@ -309,6 +323,26 @@ export const envSchema = z.object({
         code: "custom",
         path: ["FEEXPAY_SHOP_ID"],
         message: "FEEXPAY_SHOP_ID doit etre defini en production."
+      });
+    }
+  }
+
+  if (value.DEFAULT_PSP_PROVIDER === "SEBPAY") {
+    // SebPay exige les deux clés (en-têtes X-Public-Key / X-Secret-Key).
+    // Préfixes imposés au démarrage pour attraper une clé inversée ou tronquée
+    // avant le premier paiement, pas au premier webhook.
+    if (!value.SEBPAY_PUBLIC_KEY || !value.SEBPAY_PUBLIC_KEY.startsWith("pk_")) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["SEBPAY_PUBLIC_KEY"],
+        message: "SEBPAY_PUBLIC_KEY doit etre defini et commencer par 'pk_' (pk_test_ ou pk_live_)."
+      });
+    }
+    if (!value.SEBPAY_SECRET_KEY || !value.SEBPAY_SECRET_KEY.startsWith("sk_")) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["SEBPAY_SECRET_KEY"],
+        message: "SEBPAY_SECRET_KEY doit etre defini et commencer par 'sk_' (sk_test_ ou sk_live_)."
       });
     }
   }

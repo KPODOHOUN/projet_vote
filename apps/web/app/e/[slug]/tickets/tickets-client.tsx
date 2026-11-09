@@ -45,7 +45,7 @@ const POLL_MAX_TRIES = 60;
 
 type PurchaseResult = {
   tickets: { id: string; qrSecret: string; amountCfa: number }[];
-  transaction: { id: string; amountCfa: number; status: string; statusToken: string };
+  transaction: { id: string; amountCfa: number; status: string; statusToken: string; redirectUrl?: string | null };
 };
 
 type PurchaseStatus = { status: string };
@@ -122,7 +122,9 @@ export function TicketsClient({
           holderPhone,
           operator,
           holderEmail: holderEmail.trim() || undefined,
-          ...(quantity > 1 ? { guests: names } : {})
+          ...(quantity > 1 ? { guests: names } : {}),
+          // Checkout hébergé (SebPay) : page de retour après paiement.
+          returnUrl: window.location.href
         })
       });
       // Gardés sur l'appareil dès l'achat : même si la page se ferme pendant le
@@ -135,6 +137,13 @@ export function TicketsClient({
         boughtAt: new Date().toISOString()
       }));
       setMyTickets(saveMyTickets(slug, bought));
+      // Checkout hébergé (SebPay) : billets déjà gardés sur l'appareil, on
+      // redirige vers la page de paiement du prestataire. Le webhook confirmera ;
+      // au retour, l'acheteur retrouve ses billets dans « Mes billets ».
+      if (result.transaction.redirectUrl) {
+        window.location.href = result.transaction.redirectUrl;
+        return;
+      }
       setIsWaitingPayment(result.transaction.status === "PENDING");
       const finalStatus = await waitForPayment(result);
       setIsWaitingPayment(false);

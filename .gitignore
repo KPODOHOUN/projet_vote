@@ -24,3 +24,6 @@ fix-lint.js
 !.env.example
 # Déploiement : secrets et sauvegardes du serveur
 /deploy/hostinger/backups/
+
+# Dossier source des logos (recopiés dans apps/web/public/brand)
+/shadoma-logos/

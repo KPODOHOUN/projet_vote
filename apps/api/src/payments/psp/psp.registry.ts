@@ -5,6 +5,7 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { PlatformSecretsService } from "../../platform-control/platform-secrets.service";
 import { FeexpayGateway } from "./feexpay.gateway";
 import { FedapayGateway } from "./fedapay.gateway";
+import { SebpayGateway } from "./sebpay.gateway";
 import type { PspCredentials, PspGateway } from "./psp.types";
 
 /**
@@ -25,11 +26,13 @@ export class PspRegistry {
     private readonly prisma: PrismaService,
     private readonly platformSecrets: PlatformSecretsService,
     feexpay: FeexpayGateway,
-    fedapay: FedapayGateway
+    fedapay: FedapayGateway,
+    sebpay: SebpayGateway
   ) {
     this.gateways = new Map<PaymentProvider, PspGateway>([
       [PaymentProvider.FEEXPAY, feexpay],
-      [PaymentProvider.FEDAPAY, fedapay]
+      [PaymentProvider.FEDAPAY, fedapay],
+      [PaymentProvider.SEBPAY, sebpay]
     ]);
   }
 
@@ -70,6 +73,14 @@ export class PspRegistry {
     }
     if (provider === PaymentProvider.FEDAPAY) {
       return { apiKey: env.FEDAPAY_API_KEY, shop: "" };
+    }
+    if (provider === PaymentProvider.SEBPAY) {
+      // SebPay : deux clés d'en-tête → apiKey = secrète (X-Secret-Key),
+      // shop = publique (X-Public-Key).
+      if (!env.SEBPAY_SECRET_KEY || !env.SEBPAY_PUBLIC_KEY) {
+        throw new Error("Compte SebPay non configuré (SEBPAY_PUBLIC_KEY / SEBPAY_SECRET_KEY).");
+      }
+      return { apiKey: env.SEBPAY_SECRET_KEY, shop: env.SEBPAY_PUBLIC_KEY };
     }
     throw new Error(`Aucun compte de paiement plateforme pour ${provider}.`);
   }

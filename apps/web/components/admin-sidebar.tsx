@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { Wordmark } from "./wordmark";
+import { BrandMark } from "./brand-mark";
 import {
   LayoutDashboard,
   Users,
@@ -85,11 +87,11 @@ export function AdminSidebar() {
       >
         <div className="flex shrink-0 items-center gap-4 border-b border-border p-6">
           {isCollapsed ? (
-            <span className="text-lg font-extrabold tracking-tight text-slate-900" aria-label="SHADOMA">S</span>
+            <BrandMark className="h-8 w-8" />
           ) : (
             <div>
-              <p className="truncate text-lg font-extrabold tracking-tight text-slate-900">SHADOMA</p>
-              <p className="text-xs font-medium text-gold-700">{isEn ? "Platform admin" : "Admin plateforme"}</p>
+              <Wordmark tone="dark" className="h-6 w-auto" />
+              <p className="mt-1 text-xs font-medium text-gold-700">{isEn ? "Platform admin" : "Admin plateforme"}</p>
             </div>
           )}
         </div>

@@ -108,4 +108,17 @@ export class PaymentsController {
   async feexPayWebhook(@Body() body: unknown) {
     return this.paymentsService.processWebhook(body);
   }
+
+  /**
+   * SebPay webhook (checkout hébergé). Comme pour FeexPay : non authentifié,
+   * payload non cru. On extrait notre référence (metadata.transactionId) et on
+   * délègue au verify-by-pull, qui interroge SebPay serveur-à-serveur — c'est sa
+   * réponse, pas le corps du webhook, qui met à jour la base. Toujours 200 pour
+   * éviter les rejeux ; le throttler plafonne les appels abusifs.
+   */
+  @Post("webhooks/sebpay")
+  @Throttle({ default: { ttl: 60_000, limit: 120 } })
+  async sebpayWebhook(@Body() body: unknown) {
+    return this.paymentsService.processSebpayWebhook(body);
+  }
 }
