@@ -59,6 +59,9 @@ jobs:
       - name: Unit tests — apps/web (node:test)
         run: npm --prefix apps/web test
 
+      - name: Unit tests — server.js routing (node:test)
+        run: npm run test:server
+
   api-tests:
     runs-on: ubuntu-24.04
     services:

@@ -99,5 +99,9 @@ Compte admin : `PLATFORM_ADMIN_EMAIL`, mot de passe initial `SEED_PLATFORM_ADMIN
   seulement de `server.js`, et s'arrête avec lui.
 - **Requêtes coupées à 120 s et 60 connexions simultanées.** Le suivi des paiements relit le
   statut toutes les 3 s au lieu de garder un flux ouvert.
-- **Glibc ancienne.** Si `sharp` ne se charge pas, les images sont servies sans optimisation
-  au lieu de tomber en erreur.
+- **Glibc ancienne.** L'optimiseur d'images de Next est désactivé (`images.unoptimized`) :
+  `sharp` n'est jamais requis, les images sont servies telles quelles.
+- **Serveur partagé.** La réécriture `/api/v1` de Next est figée au build vers `127.0.0.1:3001`,
+  un port qu'un autre client du serveur peut ouvrir. `server.js` relaie donc lui-même `/api/v1`
+  et ne laisse jamais Next traiter une requête qui y mènerait, y compris via `/_next/image`
+  (voir `deploy/hostinger-web/routing.js` et son test, `npm run test:server`).

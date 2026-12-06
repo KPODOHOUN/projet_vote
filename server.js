@@ -27,6 +27,7 @@ const http = require("node:http");
 const net = require("node:net");
 const os = require("node:os");
 const path = require("node:path");
+const { routeRequest } = require("./deploy/hostinger-web/routing");
 
 const ROOT = __dirname;
 const WEB_DIR = path.join(ROOT, "apps/web");
@@ -37,7 +38,6 @@ const TSX_CLI = "node_modules/tsx/dist/cli.mjs";
 const SCHEMA = "packages/db/prisma/schema.prisma";
 const MIGRATIONS_DIR = path.join(ROOT, "packages/db/prisma/migrations");
 const BOOT_STATE_FILE = path.join(ROOT, ".data/hostinger-boot.json");
-const STATUS_PATH = "/_shadoma/status";
 const SSE_PATH = "/api/v1/payments/public/status/stream";
 const PURGE_PATH = "/api/v1/maintenance/cron/purge";
 // Port réservé au système (< 1024) : aucun autre client du serveur ne peut l'ouvrir. Tant
@@ -178,7 +178,6 @@ let apiChild = null;
 let apiPort = null;
 let apiRestartDelayMs = 2_500;
 let purgeTimer = null;
-let sharpUsable = null;
 let loggedVisitors = 0;
 
 /** Ce qui empêcherait l'API de démarrer (bloquant) et ce qui manque encore pour un service complet. */
@@ -458,22 +457,6 @@ function isStaticFile(pathname) {
   return pathname.startsWith("/_next/") || /\.[a-z0-9]{2,5}$/i.test(pathname);
 }
 
-/** Sans sharp (glibc trop ancienne), l'optimiseur d'images de Next échouerait : l'image d'origine est servie. */
-function bypassImageOptimizerIfUnavailable(req, url) {
-  if (sharpUsable === null) {
-    try {
-      require(require.resolve("sharp", { paths: [WEB_DIR] }));
-      sharpUsable = true;
-    } catch (error) {
-      sharpUsable = false;
-      console.error(`[web] sharp indisponible sur ce serveur (${firstLine(error)}) : images servies sans optimisation.`);
-    }
-  }
-  if (sharpUsable) return;
-  const source = url.searchParams.get("url") ?? "";
-  if (source.startsWith("/") && !source.startsWith("//")) req.url = source;
-}
-
 function sendJson(res, status, body, extraHeaders = {}) {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extraHeaders });
   res.end(JSON.stringify(body));
@@ -500,7 +483,6 @@ function sendStatus(res, visitor) {
       glibc: GLIBC,
       coeurs_visibles: CPUS,
       threads: { site: threadCount("self"), api: apiChild ? threadCount(apiChild.pid) : null, compte: accountThreads(), limite_offre: 120 },
-      images: sharpUsable === null ? "pas encore demandées" : sharpUsable ? "optimisées" : "servies sans optimisation (sharp indisponible)",
       variables_plateforme: PLATFORM_VARS
     }
   });
@@ -552,10 +534,12 @@ async function handle(req, res) {
   const host = String(req.headers.host ?? "").toLowerCase();
   if (CANONICAL && isWwwAlias(host)) return redirectToCanonical(req, res);
   boot();
-  // Chemin d'origine seulement (pas d'URL absolue ni « // ») : Next normalise lui-même le reste.
-  const rawUrl = req.url ?? "/";
-  const url = new URL(rawUrl.startsWith("/") && !rawUrl.startsWith("//") ? rawUrl : "/", "http://site.invalid");
-  const visitor ={ ip: clientIp(req), forwardedFor: req.headers["x-forwarded-for"] ?? null, realIp: req.headers["x-real-ip"] ?? null };
+  // Aiguillage décidé une seule fois, sur l'URL d'origine, et req.url n'est plus modifiée
+  // ensuite : Next ne doit jamais recevoir une requête qui mènerait à sa réécriture /api/v1,
+  // figée au build vers 127.0.0.1:3001 (voir deploy/hostinger-web/routing.js).
+  const route = routeRequest(req.url);
+  const { url } = route;
+  const visitor = { ip: clientIp(req), forwardedFor: req.headers["x-forwarded-for"] ?? null, realIp: req.headers["x-real-ip"] ?? null };
   if (loggedVisitors < 5) {
     loggedVisitors += 1;
     console.log(
@@ -563,13 +547,10 @@ async function handle(req, res) {
     );
   }
   rewriteForwardingHeaders(req, visitor.ip);
-  if (STATUS_ENABLED && url.pathname === STATUS_PATH) return sendStatus(res, visitor);
-  // Insensible à la casse, comme le routage de l'API : rien sous /api/v1 n'atteint la réécriture
-  // de Next, figée au build vers 127.0.0.1:3001.
-  const lowerPath = url.pathname.toLowerCase();
-  if (lowerPath === "/api/v1" || lowerPath.startsWith("/api/v1/")) return proxyToApi(req, res, url, visitor.ip);
-  if (url.pathname === "/_next/image") bypassImageOptimizerIfUnavailable(req, url);
-  else if (!isStaticFile(url.pathname)) await waitForApi(FIRST_VISIT_WAIT_MS);
+  if (route.kind === "status" && STATUS_ENABLED) return sendStatus(res, visitor);
+  if (route.kind === "api") return proxyToApi(req, res, url, visitor.ip);
+  if (route.kind === "refused") return sendJson(res, 400, { statusCode: 400, message: "Requête refusée." });
+  if (!isStaticFile(url.pathname)) await waitForApi(FIRST_VISIT_WAIT_MS);
   let handler = await webHandler;
   if (!handler && webFailedAt && Date.now() - webFailedAt > 30_000) {
     webFailedAt = 0;
