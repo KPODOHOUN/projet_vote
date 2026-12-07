@@ -28,6 +28,7 @@ import { DisplayPartnersModule } from "./display-partners/display-partners.modul
 import { ChatModule } from "./chat/chat.module";
 import { OffersModule } from "./offers/offers.module";
 import { ContractsModule } from "./contracts/contracts.module";
+import { CagnottesModule } from "./cagnottes/cagnottes.module";
 
 // Shared Redis store when API_REDIS_URL is configured (limits hold across all
 // instances), else the default per-instance in-memory store. The login lockout
@@ -77,7 +78,8 @@ const throttleProviders =
     DisplayPartnersModule,
     ChatModule,
     OffersModule,
-    ContractsModule
+    ContractsModule,
+    CagnottesModule
   ],
   controllers: [HealthController],
   providers: throttleProviders

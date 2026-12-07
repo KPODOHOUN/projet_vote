@@ -11,6 +11,8 @@ import { prisma } from "@votezpro/db";
 export { prisma };
 
 const TABLES = [
+  "CagnotteContribution",
+  "Cagnotte",
   "StoredImage",
   "EventContract",
   "CommissionRate",

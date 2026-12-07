@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { QrCode } from "lucide-react";
-import { fillTicketText, ticketFont, type DesignLayer, type TicketValues } from "@/lib/ticket-design";
+import { fillTicketText, fitTextFontSize, ticketFont, type DesignLayer, type TicketValues } from "@/lib/ticket-design";
 
 /** Couleur ou dégradé (même règle que le rendu du billet). */
 export function paintStyle(value: string | undefined): CSSProperties {
@@ -57,6 +57,9 @@ export function LayerView({ layer, scale, preview }: { layer: DesignLayer; scale
     );
   }
   const text = preview ? fillTicketText(layer.content, preview) : layer.content;
+  const bold = Number.parseInt(style.fontWeight ?? "400", 10) >= 600;
+  // Même ajustement que l'image du billet (/t/[id]/image) : l'aperçu montre ce que l'acheteur recevra.
+  const fittedSize = fitTextFontSize(text, style.fontSize ?? 18, layer, { lineHeight: style.lineHeight ?? 1.2, bold });
   // Pas de rognage : le rendu du billet ne coupe pas non plus un texte qui déborde de son cadre.
   return (
     <span
@@ -65,8 +68,8 @@ export function LayerView({ layer, scale, preview }: { layer: DesignLayer; scale
         justifyContent: style.textAlign === "center" ? "center" : style.textAlign === "right" ? "flex-end" : "flex-start",
         textAlign: style.textAlign ?? "left",
         fontFamily: `var(${ticketFont(style.fontFamily).cssVar}), sans-serif`,
-        fontSize: (style.fontSize ?? 18) * scale,
-        fontWeight: Number.parseInt(style.fontWeight ?? "400", 10) >= 600 ? 700 : 400,
+        fontSize: fittedSize * scale,
+        fontWeight: bold ? 700 : 400,
         color: style.color ?? "#ffffff",
         lineHeight: style.lineHeight ?? 1.2,
         letterSpacing: (style.letterSpacing ?? 0) * scale,

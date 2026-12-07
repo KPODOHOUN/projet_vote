@@ -22,3 +22,8 @@ render.yaml
 vercel.json
 fix-lint.js
 !.env.example
+
+# Parcours réel Playwright (vidéos, traces, rapport) et vidéos de démo
+journey-results/
+journey-report/
+demo-videos/

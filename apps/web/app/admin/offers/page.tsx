@@ -23,11 +23,15 @@ import {
 type FinanceSettings = {
   commissionDefaultBps: number;
   ticketCommissionBps: number;
+  /** Barème des cagnottes : taux de base, puis paliers par montant d'objectif (10-15 %). */
+  cagnotteCommission: CagnotteCommission;
   heldBps: number;
   heldReleaseDelayHours: number;
   otpTtlSeconds: number;
   otpResendDelaySeconds: number;
 };
+
+type CagnotteCommission = { baseBps: number; tiers: Array<{ fromGoalCfa: number; bps: number }> };
 
 type PurposeRevenue = { grossCfa: number; commissionCfa: number; transactions: number };
 type RevenueResponse = {
@@ -229,6 +233,22 @@ export default function AdminOffersSettingsPage() {
             </div>
           </AdminSection>
 
+          <AdminSection
+            title={isEn ? "Money pots" : "Cagnottes"}
+            description={
+              isEn
+                ? "Commission on each contribution, from 10 to 15 %. The base rate applies without a goal or below the first tier; a bigger goal can get a lower rate. The rate is set on each money pot when it is created, and new rules never change existing pots."
+                : "Commission sur chaque participation, de 10 à 15 %. Le taux de base s'applique sans objectif ou sous le premier palier ; un objectif plus gros peut avoir un taux plus bas. Le taux est fixé sur chaque cagnotte à sa création : un nouveau barème ne change pas les cagnottes existantes."
+            }
+          >
+            <CagnotteScheduleEditor
+              value={settings.cagnotteCommission}
+              onChange={(value) => updateField("cagnotteCommission", value)}
+              isEn={isEn}
+              className={panel}
+            />
+          </AdminSection>
+
           <AdminSection title={isEn ? "Email codes" : "Codes envoyés par e-mail"}>
             <div className={`grid gap-4 sm:grid-cols-2 lg:max-w-2xl ${panel}`}>
               <Input
@@ -265,5 +285,83 @@ export default function AdminOffersSettingsPage() {
         </form>
       ) : null}
     </AdminPageShell>
+  );
+}
+
+/** Barème des cagnottes : taux de base et paliers (objectif à partir duquel un taux s'applique). */
+function CagnotteScheduleEditor({
+  value,
+  onChange,
+  isEn,
+  className
+}: {
+  value: CagnotteCommission;
+  onChange: (value: CagnotteCommission) => void;
+  isEn: boolean;
+  className: string;
+}) {
+  const outOfRange = (bps: number) => bps < 1_000 || bps > 1_500;
+  const setTier = (index: number, patch: Partial<CagnotteCommission["tiers"][number]>) =>
+    onChange({ ...value, tiers: value.tiers.map((t, i) => (i === index ? { ...t, ...patch } : t)) });
+  const last = value.tiers[value.tiers.length - 1];
+  const addTier = () =>
+    onChange({
+      ...value,
+      tiers: [...value.tiers, { fromGoalCfa: last ? last.fromGoalCfa * 2 : 2_000_000, bps: last ? last.bps : value.baseBps }]
+    });
+  const rangeHint = isEn ? "Between 10 and 15 %." : "Entre 10 et 15 %.";
+  return (
+    <div className={`space-y-4 ${className}`}>
+      <div className="max-w-xs">
+        <PercentField
+          id="cagnotteBaseBps"
+          label={isEn ? "Base rate (%)" : "Taux de base (%)"}
+          bps={value.baseBps}
+          onChange={(bps) => onChange({ ...value, baseBps: bps })}
+        />
+        {outOfRange(value.baseBps) ? <p className="mt-1 text-sm text-destructive">{rangeHint}</p> : null}
+      </div>
+      {value.tiers.length ? (
+        <ol className="space-y-3">
+          {value.tiers.map((tier, index) => (
+            <li key={index} className="grid gap-3 border-t border-border pt-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,10rem)_auto] sm:items-end">
+              <Input
+                id={`cagnotteTierGoal${index}`}
+                label={isEn ? "From a goal of (CFA)" : "À partir d'un objectif de (F CFA)"}
+                inputMode="numeric"
+                value={String(tier.fromGoalCfa)}
+                onChange={(e) => setTier(index, { fromGoalCfa: Number.parseInt(e.target.value.replace(/\D/g, "") || "0", 10) })}
+              />
+              <div>
+                <PercentField
+                  id={`cagnotteTierBps${index}`}
+                  label={isEn ? "Rate (%)" : "Taux (%)"}
+                  bps={tier.bps}
+                  onChange={(bps) => setTier(index, { bps })}
+                />
+                {outOfRange(tier.bps) ? <p className="mt-1 text-sm text-destructive">{rangeHint}</p> : null}
+              </div>
+              <Button type="button" variant="ghost" onClick={() => onChange({ ...value, tiers: value.tiers.filter((_, i) => i !== index) })}>
+                {isEn ? "Remove" : "Retirer"}
+              </Button>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          {isEn ? "No tier: every money pot pays the base rate." : "Aucun palier : toutes les cagnottes paient le taux de base."}
+        </p>
+      )}
+      {value.tiers.length < 10 ? (
+        <Button type="button" variant="outline" onClick={addTier}>
+          {isEn ? "Add a tier" : "Ajouter un palier"}
+        </Button>
+      ) : null}
+      <p className="text-sm text-muted-foreground">
+        {isEn
+          ? "Tiers go from the smallest to the biggest goal, each with a rate no higher than the one before."
+          : "Les paliers vont du plus petit au plus gros objectif, chacun avec un taux au plus égal au précédent."}
+      </p>
+    </div>
   );
 }

@@ -17,6 +17,16 @@ export const DEFAULT_COMMISSION_BPS = 1_200; // 12 %
 // Commission de la plateforme sur chaque billet vendu (distincte de celle des votes).
 export const TICKET_COMMISSION_BPS_KEY = "ticket_commission_bps";
 export const DEFAULT_TICKET_COMMISSION_BPS = 1_000; // 10 %
+// Commission sur chaque contribution à une cagnotte : barème réglé par les
+// admins (JSON) — un taux de base, puis des paliers par montant d'objectif.
+// Frais de l'agrégateur inclus. Chaque taux reste entre 10 et 15 %.
+export const CAGNOTTE_COMMISSION_KEY = "cagnotte_commission";
+export const CAGNOTTE_COMMISSION_FLOOR_BPS = 1_000; // 10 %
+export const CAGNOTTE_COMMISSION_CEILING_BPS = 1_500; // 15 %
+export const CAGNOTTE_COMMISSION_MAX_TIERS = 10;
+export type CagnotteCommissionSchedule = { baseBps: number; tiers: Array<{ fromGoalCfa: number; bps: number }> };
+/** Par défaut : 15 % pour toute cagnotte, aucun palier. */
+export const DEFAULT_CAGNOTTE_COMMISSION: CagnotteCommissionSchedule = { baseBps: 1_500, tiers: [] };
 export const SETTLEMENT_HELD_BPS_KEY = "settlement_held_bps";
 export const DEFAULT_SETTLEMENT_HELD_BPS = 5_000; // 50 % du net en réserve
 export const HELD_RELEASE_DELAY_HOURS_KEY = "held_release_delay_hours";

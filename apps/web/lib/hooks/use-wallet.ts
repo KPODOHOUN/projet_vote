@@ -22,6 +22,8 @@ export type WalletResponse = {
   byEvent?: Array<{
     eventId: string;
     title: string;
+    /** « cagnotte » : ligne d'une cagnotte (module Cagnotte) ; absent = concours. */
+    source?: "event" | "cagnotte";
     grossCfa: number;
     commissionCfa: number;
     heldCfa: number;

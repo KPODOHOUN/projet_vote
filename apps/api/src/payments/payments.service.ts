@@ -269,7 +269,7 @@ export class PaymentsService {
    */
   private async triggerVotePayin(args: {
     transactionId: string;
-    eventId: string;
+    eventId?: string;
     tenantId: string;
     amountCfa: number;
     payerPhone: string;
@@ -632,6 +632,48 @@ export class PaymentsService {
     }
     const tx = await this.prisma.client.paymentTransaction.findUnique({ where: { id: transactionId } });
     if (!tx || tx.purpose !== PaymentPurpose.TICKET) {
+      throw new UnauthorizedException("Paiement introuvable.");
+    }
+    if (tx.status === PaymentStatus.PENDING) {
+      if (env.API_PAYMENT_DEMO_MODE) {
+        await this.confirmDemoPayment(tx.id);
+      } else if (tx.providerRef && this.shouldPullNow(tx.id)) {
+        await this.verifyService.verifyAndApplyByReference(tx.providerRef);
+      }
+    }
+    const fresh = await this.prisma.client.paymentTransaction.findUnique({ where: { id: transactionId } });
+    return { transactionId, status: fresh?.status ?? tx.status };
+  }
+
+  /**
+   * Cagnotte : envoi de la demande de paiement Mobile Money d'une contribution,
+   * par le même chemin que les billets (prestataire de la plateforme, réseau
+   * vérifié, référence liée avant l'envoi USSD, mode démo hors production).
+   */
+  async startCagnottePayment(args: {
+    transactionId: string;
+    tenantId: string;
+    amountCfa: number;
+    payerPhone: string;
+    operator?: string | undefined;
+    description: string;
+  }) {
+    if (env.API_PAYMENT_DEMO_MODE) {
+      await this.assertNetworkAccepted(args.transactionId, args.operator, args.payerPhone);
+      const demo = await this.maybeAutoConfirmDemoPayment(args.transactionId);
+      return { ...demo, statusToken: paymentStatusToken(demo.transactionId) };
+    }
+    const pushed = await this.triggerVotePayin(args);
+    return { ...pushed, statusToken: paymentStatusToken(pushed.transactionId) };
+  }
+
+  /** Cagnotte : statut d'une contribution, lisible uniquement avec son jeton ; relance la vérification serveur. */
+  async refreshCagnottePayment(transactionId: string, statusToken: string) {
+    if (!verifyPaymentStatusToken(transactionId, statusToken)) {
+      throw new UnauthorizedException("Paiement introuvable.");
+    }
+    const tx = await this.prisma.client.paymentTransaction.findUnique({ where: { id: transactionId } });
+    if (!tx || tx.purpose !== PaymentPurpose.CAGNOTTE) {
       throw new UnauthorizedException("Paiement introuvable.");
     }
     if (tx.status === PaymentStatus.PENDING) {

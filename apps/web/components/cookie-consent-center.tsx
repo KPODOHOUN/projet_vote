@@ -46,6 +46,19 @@ export function CookieConsentCenter() {
   const [, setHidden] = useState(false);
   const [proof, setProof] = useState<string | null>(null);
   const [showDetails, setShowDetails] = useState(false);
+  // Une fenêtre modale ouverte (inscription, connexion, confirmation) passe en
+  // premier : la bannière, fixée en bas, en masquait les boutons d'action. Elle
+  // attend la fermeture de la fenêtre pour s'afficher.
+  const [modalOpen, setModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isVisible) return;
+    const check = () => setModalOpen(Boolean(document.querySelector('[role="dialog"][aria-modal="true"], [role="alertdialog"], [data-slot="dialog-content"][data-state="open"]')));
+    check();
+    const observer = new MutationObserver(check);
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-modal", "role", "data-state"] });
+    return () => observer.disconnect();
+  }, [isVisible]);
 
   useEffect(() => {
     const existing = readConsentCookie();
@@ -116,7 +129,7 @@ export function CookieConsentCenter() {
     return null;
   }
 
-  if (!isVisible) {
+  if (!isVisible || modalOpen) {
     return null;
   }
 

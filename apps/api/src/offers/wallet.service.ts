@@ -118,17 +118,27 @@ export class WalletService {
     const payments = paymentIds.size
       ? await this.prisma.client.paymentTransaction.findMany({
           where: { id: { in: [...paymentIds] }, tenantId },
-          select: { eventId: true, amountCfa: true, commissionCfa: true }
+          select: { eventId: true, cagnotteId: true, status: true, amountCfa: true, commissionCfa: true }
         })
       : [];
     const gross = new Map<string, { grossCfa: number; commissionCfa: number }>();
+    // Cagnottes : tout le net est crédité au disponible (pas de réserve de concours).
+    const perCagnotte = new Map<string, { grossCfa: number; commissionCfa: number }>();
     let commissionCfa = 0;
     for (const p of payments) {
+      commissionCfa += p.commissionCfa ?? 0;
+      if (p.cagnotteId) {
+        const c = perCagnotte.get(p.cagnotteId) ?? { grossCfa: 0, commissionCfa: 0 };
+        c.grossCfa += p.amountCfa;
+        c.commissionCfa += p.commissionCfa ?? 0;
+        perCagnotte.set(p.cagnotteId, c);
+        continue;
+      }
+      if (!p.eventId) continue;
       const g = gross.get(p.eventId) ?? { grossCfa: 0, commissionCfa: 0 };
       g.grossCfa += p.amountCfa;
       g.commissionCfa += p.commissionCfa ?? 0;
       gross.set(p.eventId, g);
-      commissionCfa += p.commissionCfa ?? 0;
     }
 
     const eventIds = [...new Set([...perEvent.keys(), ...gross.keys()])];
@@ -138,14 +148,42 @@ export class WalletService {
           select: { id: true, title: true }
         })
       : [];
-    const byEvent = events.map((ev) => ({
+    const byEvent: Array<{
+      eventId: string;
+      title: string;
+      source: "event" | "cagnotte";
+      grossCfa: number;
+      commissionCfa: number;
+      heldCfa: number;
+      creditedAvailableCfa: number;
+    }> = events.map((ev) => ({
       eventId: ev.id,
       title: ev.title,
+      source: "event" as const,
       grossCfa: gross.get(ev.id)?.grossCfa ?? 0,
       commissionCfa: gross.get(ev.id)?.commissionCfa ?? 0,
       heldCfa: perEvent.get(ev.id)?.heldCfa ?? 0,
       creditedAvailableCfa: perEvent.get(ev.id)?.creditedAvailableCfa ?? 0
     }));
+    // D'où vient l'argent d'une cagnotte : une ligne par cagnotte, à côté des concours.
+    if (perCagnotte.size) {
+      const cagnottes = await this.prisma.client.cagnotte.findMany({
+        where: { id: { in: [...perCagnotte.keys()] }, tenantId },
+        select: { id: true, title: true }
+      });
+      for (const c of cagnottes) {
+        const line = perCagnotte.get(c.id)!;
+        byEvent.push({
+          eventId: c.id,
+          title: c.title,
+          source: "cagnotte",
+          grossCfa: line.grossCfa,
+          commissionCfa: line.commissionCfa,
+          heldCfa: 0,
+          creditedAvailableCfa: line.grossCfa - line.commissionCfa
+        });
+      }
+    }
 
     return { commissionCfa, byEvent, ledgerUnknownEntries };
   }
