@@ -70,8 +70,8 @@ export default async function PricingPage() {
   return (
     <>
       <AppHeader />
-      <main id="main-content" className="mx-auto w-[min(1160px,100%-2rem)] pb-20 pt-10 md:pt-14">
-        <header className="max-w-2xl">
+      <main id="main-content" className="mx-auto w-[min(760px,100%-2.5rem)] pb-20 pt-12 md:pt-16">
+        <header className="text-center">
           <p className="text-sm font-semibold text-brand-700">{isEn ? "Fees and money" : "Tarifs et argent"}</p>
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 md:text-4xl">
             {isEn ? "Where every franc goes." : "Où va chaque franc."}
@@ -90,21 +90,23 @@ export default async function PricingPage() {
           ) : null}
         </header>
 
-        <div className="mt-10 grid gap-10 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-14">
-          <nav aria-label={isEn ? "On this page" : "Sur cette page"} className="lg:sticky lg:top-24 lg:self-start">
-            <p className="text-xs font-semibold text-slate-600">{isEn ? "On this page" : "Sur cette page"}</p>
-            <ol className="mt-2 flex flex-wrap gap-x-4 gap-y-1 lg:block lg:space-y-1">
-              {sections.map((s) => (
-                <li key={s.id}>
-                  <a href={`#${s.id}`} className="inline-flex min-h-9 items-center text-sm font-medium text-slate-700 hover:text-brand-700 hover:underline">
-                    {isEn ? s.en : s.fr}
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </nav>
+        <nav aria-label={isEn ? "On this page" : "Sur cette page"} className="mt-8">
+          <ol className="flex flex-wrap justify-center gap-2">
+            {sections.map((s) => (
+              <li key={s.id}>
+                <a
+                  href={`#${s.id}`}
+                  className="inline-flex min-h-10 items-center rounded-full border border-border bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:border-brand-600 hover:text-brand-700"
+                >
+                  {isEn ? s.en : s.fr}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
 
-          <div className="max-w-2xl space-y-12">
+        <div className="mt-12 space-y-12">
+          <div className="space-y-12">
             <section aria-labelledby="principe" className="space-y-3">
               <h2 id="principe" className={h2}>{isEn ? "The principle" : "Le principe"}</h2>
               <ul className={`list-disc space-y-2 pl-5 ${p}`}>
@@ -328,7 +330,7 @@ export default async function PricingPage() {
               </ul>
             </section>
 
-            <div className="border-t border-border pt-8">
+            <div className="border-t border-border pt-8 text-center">
               <PricingRegisterButton label={isEn ? "Create an account" : "Créer un compte"} />
             </div>
           </div>

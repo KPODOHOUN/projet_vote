@@ -214,7 +214,7 @@ export default function HomePage() {
 
         {/* Fonctions */}
         <section id="fonctions" className="mx-auto w-[min(1160px,100%-2rem)] scroll-mt-20 py-12 md:py-16">
-          <SectionHead eyebrow={t("home.l.features.eyebrow")} title={t("home.l.features.title")} />
+          <SectionHead center eyebrow={t("home.l.features.eyebrow")} title={t("home.l.features.title")} />
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             <Reveal className={`group flex flex-col overflow-hidden rounded-2xl border border-border bg-white ${cardHover}`}>
               <div className="flex aspect-[4/3] items-start gap-3 overflow-hidden border-b border-border bg-slate-50 p-5">
@@ -319,7 +319,7 @@ export default function HomePage() {
         {/* Styles */}
         <section className="border-y border-border bg-slate-50/60">
           <div className="mx-auto w-[min(1160px,100%-2rem)] py-12 md:py-16">
-            <SectionHead eyebrow={t("home.l.styles.eyebrow")} title={t("home.l.styles.title")} />
+            <SectionHead center eyebrow={t("home.l.styles.eyebrow")} title={t("home.l.styles.title")} />
             <StyleSwitcher pickLabel={t("home.l.styles.pick")} />
           </div>
         </section>
@@ -342,12 +342,10 @@ export default function HomePage() {
         </section>
 
         {/* Billetterie : de la vente au contrôle à l'entrée */}
-        <section
-          id="billets"
-          className="mx-auto grid w-[min(1160px,100%-2rem)] scroll-mt-20 items-center gap-8 pb-12 md:pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)] lg:gap-12"
-        >
+        <section id="billets" className="mx-auto w-[min(1160px,100%-2rem)] scroll-mt-20 pb-12 md:pb-16">
+          <SectionHead center eyebrow={t("home.l.tickets.eyebrow")} title={t("home.l.tickets.title")} />
+          <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)] lg:gap-12">
           <div>
-            <SectionHead eyebrow={t("home.l.tickets.eyebrow")} title={t("home.l.tickets.title")} />
             <ul className="grid gap-x-6 gap-y-7 sm:grid-cols-2">
               {TICKETS.map(([Icon, title, body], index) => (
                 <Reveal as="li" key={title} delay={index * 0.06} className="flex items-start gap-3.5">
@@ -406,6 +404,7 @@ export default function HomePage() {
               </p>
             </div>
           </Reveal>
+        </div>
         </section>
 
         {/* Cagnotte : bandeau festif aux couleurs d'un vrai modèle, trois pages d'exemple empilées. */}
@@ -415,9 +414,7 @@ export default function HomePage() {
           style={HOME_CAGNOTTE_THEME.cssVars}
           className="relative scroll-mt-20 overflow-hidden border-y border-[var(--cg-line)] py-14 md:py-20"
         >
-          <div className="mx-auto grid w-[min(1160px,100%-2rem)] items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
-            <div>
-              <Reveal className="max-w-xl">
+          <Reveal className="mx-auto mb-10 w-[min(760px,100%-2rem)] text-center md:mb-12">
                 <p className="inline-flex items-center gap-2 rounded-full bg-[var(--cg-card)] px-3 py-1 text-sm font-semibold text-[var(--cg-accent-text)] shadow-sm">
                   <PiggyBank className="size-4" aria-hidden="true" />
                   {t("home.l.cagnotte.eyebrow")}
@@ -430,8 +427,10 @@ export default function HomePage() {
                     .replace("{styles}", String(CAGNOTTE_PAGE_STYLES.length))
                     .replace("{templates}", String(CAGNOTTE_TEMPLATES.length))}
                 </p>
-              </Reveal>
-              <ul className="mt-8 grid gap-3 sm:grid-cols-2">
+          </Reveal>
+          <div className="mx-auto grid w-[min(1160px,100%-2rem)] items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
+            <div>
+              <ul className="grid gap-3 sm:grid-cols-2">
                 {CAGNOTTE.map(([Icon, title, body], index) => (
                   <Reveal
                     as="li"

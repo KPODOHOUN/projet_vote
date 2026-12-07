@@ -26,27 +26,29 @@ export function LegalDoc({
   return (
     <>
       <AppHeader />
-      <main id="main-content" className="mx-auto w-[min(1160px,100%-2rem)] pb-20 pt-10 md:pt-14">
-        <header className="max-w-2xl">
+      <main id="main-content" className="mx-auto w-[min(760px,100%-2.5rem)] pb-20 pt-12 md:pt-16">
+        <header className="text-center">
           <p className="text-sm font-semibold text-brand-700">{eyebrow}</p>
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 md:text-4xl">{title}</h1>
           <p className="mt-2 text-sm text-slate-600">{updated}</p>
           {intro ? <div className="mt-4 text-base leading-relaxed text-slate-700">{intro}</div> : null}
         </header>
-        <div className="mt-10 grid gap-10 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-14">
-          <nav aria-label={tocLabel} className="lg:sticky lg:top-24 lg:self-start">
-            <p className="text-xs font-semibold text-slate-600">{tocLabel}</p>
-            <ol className="mt-2 flex flex-wrap gap-x-4 gap-y-1 lg:block lg:space-y-1">
-              {sections.map((s, i) => (
-                <li key={s.id}>
-                  <a href={`#${s.id}`} className="inline-flex min-h-9 items-center text-sm font-medium text-slate-700 hover:text-brand-700 hover:underline">
-                    {i + 1}. {s.title}
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </nav>
-          <div className="max-w-2xl space-y-10">
+        <nav aria-label={tocLabel} className="mt-8">
+          <ol className="flex flex-wrap justify-center gap-2">
+            {sections.map((s, i) => (
+              <li key={s.id}>
+                <a
+                  href={`#${s.id}`}
+                  className="inline-flex min-h-10 items-center rounded-full border border-border bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:border-brand-600 hover:text-brand-700"
+                >
+                  {i + 1}. {s.title}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <div className="mt-12">
+          <div className="space-y-10">
             {sections.map((s, i) => (
               <section key={s.id} aria-labelledby={s.id} className="space-y-3">
                 <h2 id={s.id} className="scroll-mt-24 text-xl font-extrabold tracking-tight text-slate-900">
