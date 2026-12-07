@@ -196,8 +196,8 @@ export default function NewCagnottePage() {
             <p className="text-sm text-slate-600">
               {commissionBps !== null
                 ? isEn
-                  ? `SHADOMA keeps ${percent(commissionBps)} % of each contribution. Withdrawals are checked by our team.`
-                  : `SHADOMA retient ${percent(commissionBps)} % de chaque participation. Les retraits sont vérifiés par notre équipe.`
+                  ? `SHADOMA keeps ${percent(commissionBps)} % of the total amount collected. Withdrawals are checked by our team.`
+                  : `SHADOMA garde ${percent(commissionBps)} % du montant total collecté. Les retraits sont vérifiés par notre équipe.`
                 : null}
             </p>
             <button

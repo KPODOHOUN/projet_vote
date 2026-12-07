@@ -123,7 +123,7 @@ function DocumentPanel({ design, dispatch, onPickBackground, isEn }: { design: T
           aria-label={isEn ? "Ticket format" : "Format du billet"}
         >
           {!format ? <option value="custom">{isEn ? `Custom (${design.width} × ${design.height})` : `Personnalisé (${design.width} × ${design.height})`}</option> : null}
-          {TICKET_FORMATS.map((f) => <option key={f.id} value={f.id}>{isEn ? f.en : f.fr} — {f.width} × {f.height}</option>)}
+          {TICKET_FORMATS.map((f) => <option key={f.id} value={f.id}>{isEn ? f.en : f.fr} ({f.width} × {f.height})</option>)}
         </select>
       </Section>
 

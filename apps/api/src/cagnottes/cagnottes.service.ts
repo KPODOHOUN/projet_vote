@@ -438,7 +438,7 @@ export class CagnottesService {
       amountCfa: input.amountCfa,
       payerPhone: input.payerPhone,
       operator: input.operator,
-      description: `Cagnotte — ${cagnotte.title}`.slice(0, 120)
+      description: `Cagnotte : ${cagnotte.title}`.slice(0, 120)
     });
     return {
       transactionId,

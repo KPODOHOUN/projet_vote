@@ -234,7 +234,7 @@ export class EventSettlementService {
               tenantId: ev.tenantId,
               amountCfa: toRelease,
               eventId: ev.id,
-              note: "Libération held → withdrawable (48h post-clôture)"
+              note: "Réserve libérée vers le disponible (après la clôture)"
             },
             tx
           );

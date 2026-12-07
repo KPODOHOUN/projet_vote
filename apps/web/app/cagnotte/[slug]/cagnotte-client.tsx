@@ -109,7 +109,7 @@ export function CagnotteClient({ initial }: { initial: PublicCagnotte }) {
                 </div>
                 <div className="rounded-2xl bg-[var(--cg-wash)] px-2 py-3">
                   <dt className="sr-only">{isEn ? "Goal reached" : "Objectif atteint"}</dt>
-                  <dd className="font-display text-xl font-extrabold text-[var(--cg-ink)] tabular-nums">{percent === null ? "—" : `${percent} %`}</dd>
+                  <dd className="font-display text-xl font-extrabold text-[var(--cg-ink)] tabular-nums">{percent === null ? "-" : `${percent} %`}</dd>
                   <dd className="mt-0.5 text-xs text-[var(--cg-ink)]">{isEn ? "of the goal" : "de l'objectif"}</dd>
                 </div>
                 <div className="rounded-2xl bg-[var(--cg-wash)] px-2 py-3">

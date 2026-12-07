@@ -52,13 +52,15 @@ export default async function PricingPage() {
     { id: "jamais", fr: "Ce que SHADOMA ne fait pas", en: "What SHADOMA does not do" }
   ];
 
-  // Exemples calculés avec les taux du moment (arrondi au franc inférieur, comme l'API).
-  const voteGross = 10_000;
+  // Exemples sur des totaux ronds, avec les taux du moment.
+  const voteGross = 100_000;
   const voteCom = rules ? commission(voteGross, rules.voteCommissionDefaultBps) : null;
   const voteNet = voteCom !== null ? voteGross - voteCom : null;
   const voteHeld = rules && voteNet !== null ? Math.floor((voteNet * rules.heldBps) / 10_000) : null;
-  const ticketCom = rules ? commission(5_000, rules.ticketCommissionBps) : null;
-  const cagnotteCom = rules ? commission(50_000, rules.cagnotteCommission.baseBps) : null;
+  const ticketGross = 500_000;
+  const ticketCom = rules ? commission(ticketGross, rules.ticketCommissionBps) : null;
+  const cagnotteGross = 200_000;
+  const cagnotteCom = rules ? commission(cagnotteGross, rules.cagnotteCommission.baseBps) : null;
   const firstTier = rules?.cagnotteCommission.tiers[0];
 
   const h2 = "scroll-mt-24 text-xl font-extrabold tracking-tight text-slate-900 md:text-2xl";
@@ -69,15 +71,15 @@ export default async function PricingPage() {
     <>
       <AppHeader />
       <main id="main-content" className="mx-auto w-[min(1160px,100%-2rem)] pb-20 pt-10 md:pt-14">
-        <header className="max-w-3xl">
+        <header className="max-w-2xl">
           <p className="text-sm font-semibold text-brand-700">{isEn ? "Fees and money" : "Tarifs et argent"}</p>
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 md:text-4xl">
             {isEn ? "Where every franc goes." : "Où va chaque franc."}
           </h1>
           <p className={`mt-4 ${p}`}>
             {isEn
-              ? "Creating an account, a contest, a ticket office or a money pot is free. SHADOMA only earns a commission on payments that are actually confirmed. Everything is described below, with the rates in force today."
-              : "Créer un compte, un concours, une billetterie ou une cagnotte est gratuit. SHADOMA gagne uniquement une commission sur les paiements réellement confirmés. Tout est décrit ci-dessous, avec les taux en vigueur aujourd'hui."}
+              ? "Creating an account, a contest, a ticket office or a money pot is free. SHADOMA keeps a percentage of the total amount collected, and nothing else. Everything is described below, with the rates in force today."
+              : "Créer un compte, un concours, une billetterie ou une cagnotte est gratuit. SHADOMA garde un pourcentage du montant total collecté, et rien d'autre. Tout est décrit ci-dessous, avec les taux en vigueur aujourd'hui."}
           </p>
           {!rules ? (
             <p className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">
@@ -102,21 +104,20 @@ export default async function PricingPage() {
             </ol>
           </nav>
 
-          <div className="max-w-3xl space-y-12">
+          <div className="max-w-2xl space-y-12">
             <section aria-labelledby="principe" className="space-y-3">
               <h2 id="principe" className={h2}>{isEn ? "The principle" : "Le principe"}</h2>
               <ul className={`list-disc space-y-2 pl-5 ${p}`}>
                 <li>{isEn ? "No subscription, no activation fee, nothing to pay to create." : "Pas d'abonnement, pas de frais d'activation, rien à payer pour créer."}</li>
                 <li>
                   {isEn
-                    ? "SHADOMA takes a percentage of each confirmed payment. The payment provider's fees are included in it: nothing else is deducted."
-                    : "SHADOMA prélève un pourcentage de chaque paiement confirmé. Les frais du prestataire de paiement y sont inclus : rien d'autre n'est retiré."}
+                    ? "SHADOMA keeps a percentage of the total amount collected: total of votes, of tickets sold or of the money pot. The payment provider's fees are included: nothing else is deducted."
+                    : "SHADOMA garde un pourcentage du montant total collecté : total des votes, des billets vendus ou de la cagnotte. Les frais du prestataire de paiement sont compris : rien d'autre n'est retiré."}
                 </li>
-                <li>{isEn ? "The commission is rounded down to the franc, in your favour." : "La commission est arrondie au franc inférieur, à votre avantage."}</li>
                 <li>
                   {isEn
-                    ? "A payment that is not confirmed by the provider costs nothing and counts for nothing."
-                    : "Un paiement non confirmé par le prestataire ne coûte rien et ne compte pour rien."}
+                    ? "Only the money actually received counts. A payment that does not go through costs you nothing."
+                    : "Seul l'argent réellement encaissé compte. Un paiement qui n'aboutit pas ne vous coûte rien."}
                 </li>
               </ul>
             </section>
@@ -124,15 +125,15 @@ export default async function PricingPage() {
             <section aria-labelledby="votes" className="space-y-3">
               <h2 id="votes" className={h2}>{isEn ? "Paid votes" : "Votes payants"}</h2>
               <p className={p}>
-                {isEn ? "Commission on each vote paid: " : "Commission sur chaque vote payé : "}
+                {isEn ? "SHADOMA keeps " : "SHADOMA garde "}
                 <strong className="text-slate-900">{rules ? pct(rules.voteCommissionDefaultBps) : unknownRate}</strong>
-                {isEn ? " by default." : " par défaut."}
+                {isEn ? " of the total amount of votes collected." : " du montant total des votes collectés."}
               </p>
               <ul className={`list-disc space-y-2 pl-5 ${p}`}>
                 <li>
                   {isEn
-                    ? "An organizer may have a negotiated rate. The rate that applies is written in the contract you sign before the contest goes online, and it no longer changes for that contest."
-                    : "Un organisateur peut avoir un taux négocié. Le taux qui s'applique est écrit dans le contrat que vous signez avant la mise en ligne, et il ne change plus pour ce concours."}
+                    ? "This is the usual rate; an organizer may have a negotiated one. The rate that applies is written in the contract you sign before the contest goes online, and it no longer changes for that contest."
+                    : "C'est le taux habituel ; un organisateur peut avoir un taux négocié. Le taux qui s'applique est écrit dans le contrat que vous signez avant la mise en ligne, et il ne change plus pour ce concours."}
                 </li>
                 <li>
                   {isEn
@@ -143,8 +144,8 @@ export default async function PricingPage() {
               {voteCom !== null && voteNet !== null && voteHeld !== null ? (
                 <p className={exampleBox}>
                   {isEn
-                    ? `Example: ${cfa(voteGross)} of votes → ${cfa(voteCom)} commission, ${cfa(voteNet)} for you, of which ${cfa(voteHeld)} in reserve until the contest closes.`
-                    : `Exemple : ${cfa(voteGross)} de votes → ${cfa(voteCom)} de commission, ${cfa(voteNet)} pour vous, dont ${cfa(voteHeld)} en réserve jusqu'à la clôture du concours.`}
+                    ? `Example: your contest collects ${cfa(voteGross)} of votes. SHADOMA keeps ${cfa(voteCom)}, you receive ${cfa(voteNet)}, of which ${cfa(voteHeld)} in reserve until the contest closes.`
+                    : `Exemple : votre concours collecte ${cfa(voteGross)} de votes. SHADOMA garde ${cfa(voteCom)}, vous recevez ${cfa(voteNet)}, dont ${cfa(voteHeld)} en réserve jusqu'à la clôture.`}
                 </p>
               ) : null}
             </section>
@@ -152,8 +153,9 @@ export default async function PricingPage() {
             <section aria-labelledby="billets" className="space-y-3">
               <h2 id="billets" className={h2}>{isEn ? "Tickets" : "Billets"}</h2>
               <p className={p}>
-                {isEn ? "Commission on each ticket sold: " : "Commission sur chaque billet vendu : "}
-                <strong className="text-slate-900">{rules ? pct(rules.ticketCommissionBps) : unknownRate}</strong>.
+                {isEn ? "SHADOMA keeps " : "SHADOMA garde "}
+                <strong className="text-slate-900">{rules ? pct(rules.ticketCommissionBps) : unknownRate}</strong>
+                {isEn ? " of the total amount of tickets sold." : " du montant total des billets vendus."}
               </p>
               <ul className={`list-disc space-y-2 pl-5 ${p}`}>
                 <li>
@@ -170,8 +172,8 @@ export default async function PricingPage() {
               {ticketCom !== null ? (
                 <p className={exampleBox}>
                   {isEn
-                    ? `Example: a ${cfa(5_000)} ticket → ${cfa(ticketCom)} commission, ${cfa(5_000 - ticketCom)} for you.`
-                    : `Exemple : un billet à ${cfa(5_000)} → ${cfa(ticketCom)} de commission, ${cfa(5_000 - ticketCom)} pour vous.`}
+                    ? `Example: you sell 100 tickets at ${cfa(5_000)}, so ${cfa(ticketGross)}. SHADOMA keeps ${cfa(ticketCom)}, you receive ${cfa(ticketGross - ticketCom)}.`
+                    : `Exemple : vous vendez 100 billets à ${cfa(5_000)}, soit ${cfa(ticketGross)}. SHADOMA garde ${cfa(ticketCom)}, vous recevez ${cfa(ticketGross - ticketCom)}.`}
                 </p>
               ) : null}
             </section>
@@ -179,9 +181,10 @@ export default async function PricingPage() {
             <section aria-labelledby="cagnottes" className="space-y-3">
               <h2 id="cagnottes" className={h2}>{isEn ? "Money pots" : "Cagnottes"}</h2>
               <p className={p}>
-                {isEn ? "Commission on each contribution: " : "Commission sur chaque participation : "}
+                {isEn ? "SHADOMA keeps " : "SHADOMA garde "}
                 <strong className="text-slate-900">{rules ? pct(rules.cagnotteCommission.baseBps) : unknownRate}</strong>
-                {firstTier ? (isEn ? ", lower for big goals:" : ", moins pour les gros objectifs :") : "."}
+                {isEn ? " of the total amount collected" : " du montant total collecté"}
+                {firstTier ? (isEn ? ", less for big goals:" : ", moins pour les gros objectifs :") : "."}
               </p>
               {rules && firstTier ? (
                 <table className="w-full max-w-md text-sm">
@@ -216,16 +219,16 @@ export default async function PricingPage() {
                 </li>
                 <li>
                   {isEn
-                    ? "If you lower the goal after receiving money, the rate of the new goal applies to the next contributions. Raising the goal afterwards does not lower it again."
-                    : "Si vous baissez l'objectif après avoir reçu de l'argent, le taux du nouvel objectif s'applique aux participations suivantes. Remonter l'objectif ensuite ne le fait pas redescendre."}
+                    ? "If you lower the goal after receiving money, the rate of the new goal applies to what comes in next. Raising the goal afterwards does not lower it again."
+                    : "Si vous baissez l'objectif après avoir reçu de l'argent, le taux du nouvel objectif s'applique à la suite de la collecte. Remonter l'objectif ensuite ne le fait pas redescendre."}
                 </li>
-                <li>{isEn ? "No reserve: the net amount of each contribution is available right away." : "Pas de réserve : le net de chaque participation est disponible tout de suite."}</li>
+                <li>{isEn ? "No reserve: your share is available as soon as the money comes in." : "Pas de réserve : votre part est disponible dès que l'argent arrive."}</li>
               </ul>
               {cagnotteCom !== null ? (
                 <p className={exampleBox}>
                   {isEn
-                    ? `Example without a goal: ${cfa(50_000)} collected → ${cfa(cagnotteCom)} commission, ${cfa(50_000 - cagnotteCom)} available for you.`
-                    : `Exemple sans objectif : ${cfa(50_000)} collectés → ${cfa(cagnotteCom)} de commission, ${cfa(50_000 - cagnotteCom)} disponibles pour vous.`}
+                    ? `Example: your money pot collects ${cfa(cagnotteGross)}. SHADOMA keeps ${cfa(cagnotteCom)}, you receive ${cfa(cagnotteGross - cagnotteCom)}.`
+                    : `Exemple : votre cagnotte collecte ${cfa(cagnotteGross)}. SHADOMA garde ${cfa(cagnotteCom)}, vous recevez ${cfa(cagnotteGross - cagnotteCom)}.`}
                 </p>
               ) : null}
             </section>
@@ -234,22 +237,22 @@ export default async function PricingPage() {
               <h2 id="reserve" className={h2}>{isEn ? "Reserve and available" : "Réserve et disponible"}</h2>
               <p className={p}>
                 {isEn
-                  ? "For contests (votes and tickets), what is left after the commission is split in two:"
-                  : "Pour les concours (votes et billets), ce qui reste après la commission est coupé en deux :"}
+                  ? "For contests (votes and tickets), your share is split in two:"
+                  : "Pour les concours (votes et billets), votre part est coupée en deux :"}
               </p>
               <ul className={`list-disc space-y-2 pl-5 ${p}`}>
                 <li>
-                  <strong className="text-slate-900">{isEn ? "Reserve" : "Réserve"}</strong> —{" "}
+                  <strong className="text-slate-900">{isEn ? "Reserve:" : "Réserve :"}</strong>{" "}
                   {rules
                     ? isEn
-                      ? `${pct(rules.heldBps)} of your net. It cannot be withdrawn during the contest and joins the available balance ${nf.format(rules.heldReleaseDelayHours)} h after the contest closes.`
-                      : `${pct(rules.heldBps)} de votre net. Elle n'est pas retirable pendant le concours et rejoint le disponible ${nf.format(rules.heldReleaseDelayHours)} h après la clôture.`
+                      ? `${pct(rules.heldBps)} of your share. It cannot be withdrawn during the contest and becomes available ${nf.format(rules.heldReleaseDelayHours)} h after the contest closes.`
+                      : `${pct(rules.heldBps)} de votre part. Elle n'est pas retirable pendant le concours et devient disponible ${nf.format(rules.heldReleaseDelayHours)} h après la clôture.`
                     : isEn
-                      ? "part of your net, released after the contest closes."
-                      : "une part de votre net, libérée après la clôture du concours."}
+                      ? "part of your share, released after the contest closes."
+                      : "une partie de votre part, libérée après la clôture du concours."}
                 </li>
                 <li>
-                  <strong className="text-slate-900">{isEn ? "Available" : "Disponible"}</strong> —{" "}
+                  <strong className="text-slate-900">{isEn ? "Available:" : "Disponible :"}</strong>{" "}
                   {isEn ? "the rest. You can ask for it at any time." : "le reste. Vous pouvez le demander à tout moment."}
                 </li>
               </ul>

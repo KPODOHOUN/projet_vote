@@ -49,7 +49,7 @@ export function EventContractsPanel({ eventId }: { eventId: string }) {
         <Card key={contract.id} className="space-y-2 p-4 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="font-semibold">
-              {label(contract.status)} — {isEn ? "template" : "modèle"} {contract.templateVersion}
+              {label(contract.status)} · {isEn ? "template" : "modèle"} {contract.templateVersion}
             </p>
             <Button
               type="button"
@@ -71,7 +71,7 @@ export function EventContractsPanel({ eventId }: { eventId: string }) {
           </p>
           {contract.signedAt ? (
             <p className="break-all font-mono text-xs text-muted-foreground">
-              IP {contract.signerIp ?? "—"} · {isEn ? "code verified" : "code vérifié"} {contract.otpVerifiedAt ? formatDateTime(contract.otpVerifiedAt, locale) : "—"} · PDF SHA-256 {contract.signedPdfSha256}
+              IP {contract.signerIp ?? "-"} · {isEn ? "code verified" : "code vérifié"} {contract.otpVerifiedAt ? formatDateTime(contract.otpVerifiedAt, locale) : "-"} · PDF SHA-256 {contract.signedPdfSha256}
             </p>
           ) : null}
         </Card>

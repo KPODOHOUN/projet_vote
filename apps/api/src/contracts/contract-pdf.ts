@@ -116,7 +116,7 @@ export async function renderContractPdf(
 
   layout.text(doc.title, { size: 17, bold: true, gapAfter: 4 });
   layout.text(doc.reference, { size: 9, color: MUTED, gapAfter: 4 });
-  if (!opts.proof) layout.text("PROJET — NON SIGNÉ. Ce document n'engage personne tant qu'il n'est pas signé.", { size: 9.5, bold: true, gapAfter: 4 });
+  if (!opts.proof) layout.text("PROJET NON SIGNÉ. Ce document n'engage personne tant qu'il n'est pas signé.", { size: 9.5, bold: true, gapAfter: 4 });
   if (doc.notice) layout.text(doc.notice, { size: 9, color: MUTED, gapAfter: 4 });
   layout.y -= 8;
 
@@ -146,7 +146,7 @@ export async function renderContractPdf(
       layout.page.drawText(winAnsi(proof.signerName), { x: MARGIN.x, y: layout.y - 22, size: 22, font: script, color: INK });
       layout.y -= 34;
     }
-    layout.text(`${proof.signerName} — « Lu et approuvé », signé électroniquement (code email vérifié) le ${proof.signedAt.toISOString().replace("T", " à ").slice(0, 21)} (UTC).`, { size: 10 });
+    layout.text(`${proof.signerName} : « Lu et approuvé », signé électroniquement (code email vérifié) le ${proof.signedAt.toISOString().replace("T", " à ").slice(0, 21)} (UTC).`, { size: 10 });
 
     layout.newPage();
     layout.text("Preuve de signature", { size: 15, bold: true, gapAfter: 8 });
@@ -171,7 +171,7 @@ export async function renderContractPdf(
 
   const pages = pdf.getPages();
   pages.forEach((page, index) => {
-    const footer = winAnsi(`SHADOMA — ${doc.reference} — page ${index + 1} / ${pages.length}`);
+    const footer = winAnsi(`SHADOMA · ${doc.reference} · page ${index + 1} / ${pages.length}`);
     page.drawText(footer, { x: MARGIN.x, y: 36, size: 8, font: fonts.regular, color: MUTED });
   });
 

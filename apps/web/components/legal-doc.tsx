@@ -27,7 +27,7 @@ export function LegalDoc({
     <>
       <AppHeader />
       <main id="main-content" className="mx-auto w-[min(1160px,100%-2rem)] pb-20 pt-10 md:pt-14">
-        <header className="max-w-3xl">
+        <header className="max-w-2xl">
           <p className="text-sm font-semibold text-brand-700">{eyebrow}</p>
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 md:text-4xl">{title}</h1>
           <p className="mt-2 text-sm text-slate-600">{updated}</p>
@@ -46,7 +46,7 @@ export function LegalDoc({
               ))}
             </ol>
           </nav>
-          <div className="max-w-3xl space-y-10">
+          <div className="max-w-2xl space-y-10">
             {sections.map((s, i) => (
               <section key={s.id} aria-labelledby={s.id} className="space-y-3">
                 <h2 id={s.id} className="scroll-mt-24 text-xl font-extrabold tracking-tight text-slate-900">

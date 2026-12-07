@@ -105,20 +105,20 @@ export function buildContractDocument(s: ContractSnapshot, contractId: string): 
 
   return {
     title: "Contrat d'organisation d'un concours sur SHADOMA",
-    reference: `Contrat ${contractId} — modèle ${s.templateVersion}`,
+    reference: `Contrat ${contractId}, modèle ${s.templateVersion}`,
     notice: s.legallyReviewed
       ? null
       : "Modèle en attente de validation juridique par l'exploitant de SHADOMA.",
     sections: [
       {
-        title: "Article 1 — Les parties",
+        title: "Article 1. Les parties",
         paragraphs: [
           `SHADOMA : ${orMissing(p.name)}, ${orMissing(p.legalForm)}, siège : ${orMissing(p.address)}, immatriculation : ${orMissing(p.registration)}, représentée par ${orMissing(p.representative)}, contact : ${orMissing(p.email)}, exploitant la plateforme ${p.publicUrl}.`,
           `L'Organisateur : ${organizerParty}, domicilié(e) ${o.address}, pièce d'identité ${o.idDocumentType} n° ${o.idDocumentNumber}, téléphone ${o.phone}, email ${o.email}.`
         ]
       },
       {
-        title: "Article 2 — Objet et concours",
+        title: "Article 2. Objet et concours",
         paragraphs: [
           `Le présent contrat permet à l'Organisateur de publier sur SHADOMA le concours « ${e.title} » (${e.publicUrl}), ouvert au vote du ${date(e.startsAt)} au ${date(e.endsAt)}.`,
           `Prix d'un vote : ${cfa(e.voteUnitPriceCfa)}, fixe jusqu'à la fin du concours. Billetterie à la signature : ${tickets}.`,
@@ -126,7 +126,7 @@ export function buildContractDocument(s: ContractSnapshot, contractId: string): 
         ]
       },
       {
-        title: "Article 3 — Encaissement et commission",
+        title: "Article 3. Encaissement et commission",
         paragraphs: [
           "SHADOMA encaisse sur son propre compte la totalité des paiements du concours (votes et billets). L'Organisateur s'interdit de les encaisser par un autre moyen.",
           m.ticketCommissionBps === undefined
@@ -136,33 +136,33 @@ export function buildContractDocument(s: ContractSnapshot, contractId: string): 
         ]
       },
       {
-        title: "Article 4 — Part de l'Organisateur et retraits",
+        title: "Article 4. Part de l'Organisateur et retraits",
         paragraphs: [
           `Pour chaque paiement confirmé, l'Organisateur reçoit le montant payé diminué de la commission. ${percent(m.heldBps)} de cette part sont mis en réserve et deviennent retirables ${m.heldReleaseDelayHours} heures après la clôture du concours ; le reste est retirable tout de suite.`,
           "Les retraits sont demandés par l'Organisateur, validés par SHADOMA et versés sur le numéro Mobile Money qu'il a enregistré. Un retrait ne peut dépasser le solde disponible."
         ]
       },
       {
-        title: "Article 5 — Engagements de l'Organisateur",
+        title: "Article 5. Engagements de l'Organisateur",
         paragraphs: [
           "L'Organisateur garantit l'exactitude des informations fournies, organise le concours de bonne foi selon les règles annoncées, remet les prix promis, ne provoque ni n'achète de votes frauduleux et répond aux réclamations des participants."
         ]
       },
       {
-        title: "Article 6 — Engagements de SHADOMA",
+        title: "Article 6. Engagements de SHADOMA",
         paragraphs: [
           "SHADOMA héberge la page du concours, encaisse les paiements, compte les votes payés, publie les résultats, tient à la disposition de l'Organisateur le relevé de chaque paiement et traite ses demandes de retrait conformément à l'article 4."
         ]
       },
       {
-        title: "Article 7 — Fraude, suspension et fin du contrat",
+        title: "Article 7. Fraude, suspension et fin du contrat",
         paragraphs: [
           "En cas de fraude, de paiement contesté ou de manquement grave, SHADOMA peut suspendre le concours et retenir les sommes concernées le temps de l'examen, en informant l'Organisateur.",
           "Le contrat prend effet à sa signature et prend fin au règlement de toutes les sommes du concours."
         ]
       },
       {
-        title: "Article 8 — Signature électronique, preuve et litiges",
+        title: "Article 8. Signature électronique, preuve et litiges",
         paragraphs: [
           "Les parties conviennent que le présent contrat est valablement conclu par voie électronique, conformément à la loi n° 2017-20 portant Code du numérique en République du Bénin et à l'Acte uniforme OHADA relatif au droit commercial général. L'acceptation expresse du contrat, la saisie du nom de l'Organisateur et la validation du code reçu à l'adresse email de son compte valent signature et consentement, avec la même force qu'une signature manuscrite.",
           "Les enregistrements conservés par SHADOMA (texte signé et son empreinte numérique, date et heure, code de vérification, adresse IP) font foi entre les parties jusqu'à preuve contraire. Une copie du contrat signé est envoyée à l'Organisateur, qui peut la télécharger à tout moment.",

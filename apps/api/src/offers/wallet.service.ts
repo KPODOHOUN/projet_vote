@@ -376,7 +376,7 @@ export class WalletService {
         bucket: LedgerBucket.WITHDRAWABLE,
         amountCfa: args.amountCfa,
         eventId: args.eventId,
-        note: args.note ?? "Libération held → withdrawable"
+        note: args.note ?? "Réserve libérée vers le disponible"
       });
       return { wallet: updated, entry };
     };

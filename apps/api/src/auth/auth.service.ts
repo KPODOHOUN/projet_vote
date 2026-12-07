@@ -1062,18 +1062,18 @@ export class AuthService {
     const message =
       purpose === AuthOtpPurpose.PASSWORD_RESET
         ? {
-            subject: "Réinitialisez votre mot de passe — SHADOMA Votes",
+            subject: "SHADOMA Votes : réinitialisez votre mot de passe",
             html: otpPasswordResetEmailHtml(code, ttlMinutes),
             text: `Code de réinitialisation : ${code} (expire dans ${ttlMinutes} min)`
           }
         : purpose === AuthOtpPurpose.CONTRACT_SIGNATURE
           ? {
-              subject: "Code de signature de votre contrat — SHADOMA Votes",
+              subject: "SHADOMA Votes : code de signature de votre contrat",
               html: otpContractSignatureEmailHtml(code, ttlMinutes, eventTitle),
               text: `Code de signature du contrat : ${code} (expire dans ${ttlMinutes} min)`
             }
           : {
-              subject: "Confirmez votre adresse e-mail — SHADOMA Votes",
+              subject: "SHADOMA Votes : confirmez votre adresse e-mail",
               html: otpVerificationEmailHtml(code, ttlMinutes),
               text: `Code de confirmation : ${code} (expire dans ${ttlMinutes} min)`
             };

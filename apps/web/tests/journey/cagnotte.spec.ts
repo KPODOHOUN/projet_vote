@@ -124,7 +124,7 @@ test("SHADOMA Cagnotte : créer, partager, contribuer, collecter", async ({ page
     await page.getByLabel("Objectif en F CFA (facultatif)").fill("50000");
     const end = new Date(Date.now() + 21 * 86_400_000).toISOString().slice(0, 10);
     await page.getByLabel("Date de fin (facultative)").fill(end);
-    await expect(page.getByText(/SHADOMA retient 15 % de chaque participation/)).toBeVisible();
+    await expect(page.getByText(/SHADOMA garde 15 % du montant total collecté/)).toBeVisible();
     await expect(page.getByRole("complementary", { name: "Aperçu" })).toContainText(title);
     await shot(page, testInfo, "creation");
     await page.getByRole("button", { name: "Créer la cagnotte" }).click();

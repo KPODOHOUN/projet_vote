@@ -453,7 +453,7 @@ export function EventHero({ event, organizer, phase, locale, now, ticketsHref, p
                 </p>
               ) : null}
               <p className="mt-4 border-t border-dashed border-white/30 pt-4">
-                <span className="mini-title text-[36px] leading-none tabular-nums">{hasPrice ? price : "—"}</span>{" "}
+                <span className="mini-title text-[36px] leading-none tabular-nums">{hasPrice ? price : "-"}</span>{" "}
                 {hasPrice ? <span className="text-sm text-white/80">{t9n("hub.perVote")}</span> : null}
               </p>
               <p className="mt-2 text-sm text-white/80">{networks}</p>
@@ -811,7 +811,7 @@ export function EventHero({ event, organizer, phase, locale, now, ticketsHref, p
           </div>
           <div className={`${popBox} flex flex-col gap-4 p-6`}>
             <p>
-              <span className="mini-title text-[40px] leading-none tabular-nums">{hasPrice ? price : "—"}</span>{" "}
+              <span className="mini-title text-[40px] leading-none tabular-nums">{hasPrice ? price : "-"}</span>{" "}
               {hasPrice ? <span className="text-sm font-semibold text-slate-600">{t9n("hub.perVote")}</span> : null}
             </p>
             <p className="text-sm font-medium">{networks}</p>
@@ -919,7 +919,7 @@ export function EventHero({ event, organizer, phase, locale, now, ticketsHref, p
                 ) : null}
               </p>
               <p className="mt-2">
-                <span className="mini-title text-[32px] leading-none tabular-nums">{hasPrice ? price : "—"}</span>{" "}
+                <span className="mini-title text-[32px] leading-none tabular-nums">{hasPrice ? price : "-"}</span>{" "}
                 {hasPrice ? <span className="text-sm text-slate-600">{t9n("hub.perVote")}</span> : null}
               </p>
             </div>

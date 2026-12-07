@@ -56,7 +56,7 @@ export default function AdminHomePage() {
     return <LoadingState variant="rows" count={4} label={t("adminHome.title")} />;
   }
 
-  const dash = (value: number | null | undefined) => (value == null ? "—" : String(value));
+  const dash = (value: number | null | undefined) => (value == null ? "-" : String(value));
   const pending = data.pendingWithdrawals;
   const failed = data.jobs?.failedPayments24h;
   const toRefund = data.jobs?.lateSuccessToRefund;
@@ -110,7 +110,7 @@ export default function AdminHomePage() {
         <AdminStatTile
           href="/admin/offers"
           label={t("adminHome.ledger")}
-          value={ledger ? (ledger.driftCount > 0 ? String(ledger.driftCount) : t("adminHome.ledgerOkShort")) : "—"}
+          value={ledger ? (ledger.driftCount > 0 ? String(ledger.driftCount) : t("adminHome.ledgerOkShort")) : "-"}
           tone={ledger ? (ledger.driftCount > 0 ? "alert" : "ok") : "neutral"}
           {...(ledger
             ? {
@@ -126,7 +126,7 @@ export default function AdminHomePage() {
         <AdminStatTile
           href="/admin/maintenance"
           label={t("adminHome.maintenance")}
-          value={data.maintenance === null ? "—" : data.maintenance ? t("adminHome.maintenanceOn") : t("adminHome.maintenanceOff")}
+          value={data.maintenance === null ? "-" : data.maintenance ? t("adminHome.maintenanceOn") : t("adminHome.maintenanceOff")}
           tone={data.maintenance ? "alert" : "neutral"}
           {...(data.maintenance === null
             ? {}

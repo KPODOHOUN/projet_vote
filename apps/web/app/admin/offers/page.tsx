@@ -212,7 +212,7 @@ export default function AdminOffersSettingsPage() {
               />
               <PercentField
                 id="ticketCommissionBps"
-                label={isEn ? "Commission on each ticket sold (%)" : "Commission sur chaque billet vendu (%)"}
+                label={isEn ? "Commission on tickets sold (%)" : "Commission sur les billets vendus (%)"}
                 bps={settings.ticketCommissionBps}
                 onChange={(value) => updateField("ticketCommissionBps", value)}
               />
@@ -237,8 +237,8 @@ export default function AdminOffersSettingsPage() {
             title={isEn ? "Money pots" : "Cagnottes"}
             description={
               isEn
-                ? "Commission on each contribution, from 10 to 15 %. The base rate applies without a goal or below the first tier; a bigger goal can get a lower rate. The rate is set on each money pot when it is created, and new rules never change existing pots."
-                : "Commission sur chaque participation, de 10 à 15 %. Le taux de base s'applique sans objectif ou sous le premier palier ; un objectif plus gros peut avoir un taux plus bas. Le taux est fixé sur chaque cagnotte à sa création : un nouveau barème ne change pas les cagnottes existantes."
+                ? "Commission on the total amount collected, from 10 to 15 %. The base rate applies without a goal or below the first tier; a bigger goal can get a lower rate. The rate is set on each money pot when it is created, and new rules never change existing pots."
+                : "Commission sur le montant total collecté, de 10 à 15 %. Le taux de base s'applique sans objectif ou sous le premier palier ; un objectif plus gros peut avoir un taux plus bas. Le taux est fixé sur chaque cagnotte à sa création : un nouveau barème ne change pas les cagnottes existantes."
             }
           >
             <CagnotteScheduleEditor

@@ -185,7 +185,7 @@ export class PaymentsService {
       amountCfa: amountDueCfa,
       payerPhone: input.payerPhone,
       operator: input.operator,
-      description: `Ajout votes — ${event.title}`
+      description: `Ajout de votes : ${event.title}`
     });
   }
 
@@ -250,7 +250,7 @@ export class PaymentsService {
       amountCfa: input.amountCfa,
       payerPhone: input.payerPhone,
       operator: input.operator,
-      description: `Vote — ${event.title}`
+      description: `Vote : ${event.title}`
     });
     // Opaque capability token so the front can poll status without ever putting
     // the voter's phone (PII) in a URL query string.

@@ -292,7 +292,7 @@ export class ContractsService {
     if (!this.mail) return;
     const sent = await this.mail.send({
       to: [email],
-      subject: `Votre contrat signé — ${eventTitle}`,
+      subject: `Votre contrat signé : ${eventTitle}`,
       html: `<p>Bonjour ${escapeHtml(name)},</p><p>Vous trouverez ci-joint le contrat signé pour le concours « ${escapeHtml(eventTitle)} ». Votre concours est en ligne.</p><p>Conservez ce document : il est aussi téléchargeable à tout moment depuis votre espace SHADOMA.</p>`,
       text: `Votre contrat signé pour le concours « ${eventTitle} » est joint à ce message.`,
       attachments: [{ filename: `contrat-${contractId}-signe.pdf`, content: pdf }]
