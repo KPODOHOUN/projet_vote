@@ -113,6 +113,6 @@ test("getWallet expose la commission prélevée et le détail par événement, c
   assert.equal(w.commissionCfa, 300);
   const byId = new Map(w.byEvent.map((e) => [e.eventId, e]));
   assert.equal(byId.size, 2, "aucun événement d'un autre organisateur");
-  assert.deepEqual(byId.get(evA.id), { eventId: evA.id, title: "Concours A", grossCfa: 1_000, commissionCfa: 100, heldCfa: 100, creditedAvailableCfa: 800 });
-  assert.deepEqual(byId.get(evB.id), { eventId: evB.id, title: "Concours B", grossCfa: 2_000, commissionCfa: 200, heldCfa: 0, creditedAvailableCfa: 1_800 });
+  assert.deepEqual(byId.get(evA.id), { eventId: evA.id, title: "Concours A", source: "event", grossCfa: 1_000, commissionCfa: 100, heldCfa: 100, creditedAvailableCfa: 800 });
+  assert.deepEqual(byId.get(evB.id), { eventId: evB.id, title: "Concours B", source: "event", grossCfa: 2_000, commissionCfa: 200, heldCfa: 0, creditedAvailableCfa: 1_800 });
 });

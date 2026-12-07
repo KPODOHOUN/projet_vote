@@ -6,6 +6,7 @@ import { edgeProxyHeaders, visitorIp } from "@/lib/edge-proxy";
 import {
   defaultTicketDesign,
   fillTicketText,
+  fitTextFontSize,
   isBlankDesign,
   layersToRender,
   renderableImageUrl,
@@ -180,6 +181,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
       );
     }
     const weight = Number.parseInt(layer.style.fontWeight ?? "400", 10) >= 600 ? 700 : 400;
+    const text = fillTicketText(layer.content, values);
+    // Le texte rempli (titre réel de l'événement, nom de l'acheteur) tient dans son calque.
+    const fontSize = fitTextFontSize(text, layer.style.fontSize ?? 18, layer, {
+      lineHeight: layer.style.lineHeight ?? 1.2,
+      bold: weight === 700
+    });
     return (
       <div
         key={layer.id}
@@ -189,7 +196,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
           justifyContent: ALIGN[layer.style.textAlign ?? "left"],
           textAlign: layer.style.textAlign ?? "left",
           fontFamily: ticketFont(layer.style.fontFamily).id,
-          fontSize: px(layer.style.fontSize ?? 18),
+          fontSize: px(fontSize),
           fontWeight: weight,
           color: layer.style.color ?? "#ffffff",
           lineHeight: layer.style.lineHeight ?? 1.2,
@@ -198,7 +205,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
           ...(layer.style.textDecoration === "underline" ? { textDecoration: "underline" } : {})
         }}
       >
-        {fillTicketText(layer.content, values)}
+        {text}
       </div>
     );
   };

@@ -85,6 +85,8 @@ enum PaymentPurpose {
   SUBSCRIPTION
   TICKET
   ORGANIZER_VOTE_TOPUP
+  // Contribution à une cagnotte SHADOMA (module Cagnotte).
+  CAGNOTTE
 }
 
 enum AuthOtpPurpose {
@@ -102,6 +104,7 @@ enum WalletLedgerKind {
   ADJUSTMENT
   HELD_ALLOCATION
   HELD_RELEASE
+  CAGNOTTE_CREDIT
 }
 
 /// ADR-021 : sens de l'écriture (montant toujours positif).
@@ -176,6 +179,7 @@ model Tenant {
   withdrawalRequests  WithdrawalRequest[]
   commissionRates     CommissionRate[]
   contracts           EventContract[]
+  cagnottes           Cagnotte[]
 }
 
 enum AuthEmailTokenPurpose {
@@ -327,43 +331,43 @@ model OAuthAccount {
 }
 
 model Event {
-  id               String              @id @default(cuid())
-  tenantId         String
+  id                  String              @id @default(cuid())
+  tenantId            String
   // Globally unique: the event is the public "platform" unit, reachable at
   // /e/{slug}. Uniqueness is enforced platform-wide, not per tenant.
-  slug             String              @unique
-  title            String
-  status           EventStatus         @default(DRAFT)
-  startsAt         DateTime
-  endsAt           DateTime
+  slug                String              @unique
+  title               String
+  status              EventStatus         @default(DRAFT)
+  startsAt            DateTime
+  endsAt              DateTime
   // Per-event branding. Null fields inherit from the owning organizer (Tenant).
-  tagline          String?
-  logoUrl          String?
-  brandColor       String?
+  tagline             String?
+  logoUrl             String?
+  brandColor          String?
   // Public page layout template (how candidates are displayed on /e/{slug}).
-  layout           EventLayout         @default(GRID)
+  layout              EventLayout         @default(GRID)
   // Image de couverture (import Cloudinary), style de page et police des titres.
-  coverUrl         String?
-  pageStyle        EventPageStyle      @default(AFFICHE)
-  fontStyle        EventFontStyle      @default(FESTIVAL)
-  heroBackground   EventHeroBackground @default(IMAGE)
+  coverUrl            String?
+  pageStyle           EventPageStyle      @default(AFFICHE)
+  fontStyle           EventFontStyle      @default(FESTIVAL)
+  heroBackground      EventHeroBackground @default(IMAGE)
   // Per-event voting rule: if set, every vote must match this unit price.
-  voteUnitPriceCfa Int?
+  voteUnitPriceCfa    Int?
   // Commission de la plateforme (points de base, 1 % = 100). Fixée par l'admin
   // avant la signature, puis figée par le contrat signé. Null = taux de
   // l'organisateur (historique CommissionRate) ou taux par défaut.
-  commissionBps    Int?
+  commissionBps       Int?
   // Commission sur chaque billet vendu (points de base, 10 % = 1000). Figée par
   // le contrat signé ; null = réglage plateforme.
   ticketCommissionBps Int?
   // Part du net mise en réserve (points de base). Figée par le contrat signé.
-  heldBps          Int?
+  heldBps             Int?
   // Per-event PSP routing override. Null = inherit the organizer's choice.
-  provider         PaymentProvider?
+  provider            PaymentProvider?
   // Manual or auto closure timestamp (Offer 2 retention trigger).
-  closedAt         DateTime?
-  createdAt        DateTime            @default(now())
-  updatedAt        DateTime            @updatedAt
+  closedAt            DateTime?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
 
   tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   candidates  Candidate[]
@@ -424,11 +428,11 @@ model Ticket {
   ticketType TicketType @relation(fields: [ticketTypeId], references: [id])
   event      Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
+  @@unique([ticketTypeId, number])
   @@index([eventId, status])
   @@index([ticketTypeId, status])
   // Chaque confirmation, échec ou abandon de paiement retrouve ses billets par là.
   @@index([paymentTransactionId])
-  @@unique([ticketTypeId, number])
 }
 
 model Candidate {
@@ -503,7 +507,10 @@ model IdempotencyKey {
 model PaymentTransaction {
   id             String          @id @default(cuid())
   tenantId       String
-  eventId        String
+  // Concours du paiement (votes, billets). NULL pour une contribution à une cagnotte.
+  eventId        String?
+  // Cagnotte du paiement (purpose CAGNOTTE), sinon NULL.
+  cagnotteId     String?
   voteId         String?         @unique
   provider       PaymentProvider
   providerRef    String?         @unique
@@ -525,9 +532,11 @@ model PaymentTransaction {
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant               Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  cagnotteContribution CagnotteContribution?
 
   @@index([tenantId, eventId, status])
+  @@index([cagnotteId, status])
 }
 
 model ProductEvent {
@@ -698,6 +707,9 @@ enum NotificationType {
   WITHDRAWAL_REJECTED
   WITHDRAWAL_PAID
   PAYOUT_DESTINATION_CHANGED
+  CAGNOTTE_CONTRIBUTION
+  CAGNOTTE_GOAL_REACHED
+  CAGNOTTE_STATUS_CHANGED
 }
 
 model Notification {
@@ -830,4 +842,89 @@ model LegacyArchive {
 
   @@unique([source, sourceId])
   @@index([source])
+}
+
+// ── Module SHADOMA Cagnotte ────────────────────────────────────────────────
+// Collecte d'argent entre proches. Les contributions sont des paiements
+// PaymentTransaction (purpose CAGNOTTE) encaissés par l'agrégateur SHADOMA et
+// vérifiés côté serveur ; totaux et compteurs se calculent à partir des seuls
+// paiements SUCCEEDED (aucun compteur dénormalisé à désynchroniser).
+
+enum CagnotteCategory {
+  BIRTHDAY
+  WEDDING
+  FUNERAL
+  SOLIDARITY
+  MUTUAL_AID
+  DUES
+  PERSONAL_PROJECT
+  EVENT
+  OTHER
+}
+
+// Style de la page publique d'une cagnotte.
+enum CagnottePageStyle {
+  DOUX // fond teinté de la couleur, cartes blanches arrondies
+  FESTIF // confettis de la couleur sur le fond, titre appuyé
+  ELEGANT // fond crème, filets fins, titre à empattements
+  NUIT // fond nuit, accent lumineux
+  WAX // bande à motif géométrique sous la couverture
+  SOBRE // gris clair et calme (deuil, recueillement)
+}
+
+enum CagnotteStatus {
+  ACTIVE
+  CLOSED
+}
+
+model Cagnotte {
+  id              String           @id @default(cuid())
+  tenantId        String
+  createdByUserId String
+  // Adresse publique /cagnotte/{slug}, non devinable (suffixe aléatoire).
+  slug            String           @unique
+  title           String
+  description     String
+  category        CagnotteCategory @default(OTHER)
+  coverImageUrl   String?
+  // Apparence de la page publique. Couleur NULL = couleur du motif (category).
+  themeColor      String?
+  pageStyle       CagnottePageStyle @default(DOUX)
+  fontStyle       EventFontStyle    @default(CLASSIQUE)
+  // Commission SHADOMA de chaque participation (bps), selon le barème des admins
+  // et l'objectif. Une fois de l'argent reçu, elle ne baisse plus.
+  commissionBps   Int               @default(1500)
+  // Objectif facultatif, en F CFA entiers.
+  goalCfa         Int?
+  // Date de fin facultative : plus aucune contribution acceptée après.
+  endsAt          DateTime?
+  status          CagnotteStatus   @default(ACTIVE)
+  closedAt        DateTime?
+  // Notification « objectif atteint » envoyée une seule fois.
+  goalReachedAt   DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  tenant        Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  contributions CagnotteContribution[]
+
+  @@index([tenantId, createdAt])
+}
+
+model CagnotteContribution {
+  id                   String   @id @default(cuid())
+  cagnotteId           String
+  // Paiement porteur (purpose CAGNOTTE) : son statut fait foi.
+  paymentTransactionId String   @unique
+  amountCfa            Int
+  // Nom affiché (NULL si anonyme ou non renseigné) et petit message facultatif.
+  displayName          String?
+  message              String?
+  isAnonymous          Boolean  @default(false)
+  createdAt            DateTime @default(now())
+
+  cagnotte           Cagnotte           @relation(fields: [cagnotteId], references: [id], onDelete: Cascade)
+  paymentTransaction PaymentTransaction @relation(fields: [paymentTransactionId], references: [id], onDelete: Cascade)
+
+  @@index([cagnotteId, createdAt])
 }

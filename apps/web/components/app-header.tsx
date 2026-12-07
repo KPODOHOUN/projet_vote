@@ -41,6 +41,7 @@ export function AppHeader() {
       ? [
           { href: "#fonctions", label: "home.l.nav.features" },
           { href: "#comment", label: "home.l.nav.how" },
+          { href: "#cagnotte", label: "home.l.nav.cagnotte" },
           { href: "#argent", label: "home.l.nav.money" }
         ]
       : [];

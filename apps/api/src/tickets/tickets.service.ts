@@ -508,7 +508,7 @@ export class TicketsService {
         amountCfa: transaction.amountCfa,
         payerPhone: input.holderPhone,
         operator: input.operator,
-        description: `Billets — ${event.title}`
+        description: `Billets : ${event.title}`
       });
     } catch (error) {
       // Le prestataire a refusé l'envoi : on libère tout de suite le stock. Si une

@@ -40,7 +40,7 @@ export function PublishPanel({ eventId, eventStatus, isEn }: PublishPanelProps) 
     <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
       <p className="flex items-center gap-2 text-sm font-medium text-foreground">
         <CheckCircle2 className="size-5 text-[var(--color-success-text)]" aria-hidden="true" />
-        {isEn ? "Contract signed — contest published." : "Contrat signé — concours publié."}
+        {isEn ? "Contract signed, contest published." : "Contrat signé, concours publié."}
       </p>
       <Button asChild variant="secondary" size="sm">
         <Link href={contractHref}>{isEn ? "View the contract" : "Voir le contrat"}</Link>

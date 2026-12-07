@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import * as assert from "node:assert/strict";
-import { defaultTicketDesign, fillTicketText, isBlankDesign, isUnrenderableImage, layersToRender, renderableImageUrl, ticketNumber, type TicketDesign } from "./ticket-design";
+import { defaultTicketDesign, fillTicketText, fitTextFontSize, isBlankDesign, isUnrenderableImage, layersToRender, renderableImageUrl, ticketNumber, type TicketDesign } from "./ticket-design";
 
 const values = {
   ticketId: "cm1abcdefghijk12345678",
@@ -56,4 +56,26 @@ test("une image WebP est signalée : le rendu du billet ne sait pas la lire", ()
 test("numéro du billet : « 0042 » une fois payé, sinon la fin de l'identifiant", () => {
   assert.equal(fillTicketText("N° {{numero}}", { ...values, number: 42 }), "N° 0042");
   assert.equal(fillTicketText("N° {{numero}}", { ...values, number: null }), `N° ${ticketNumber(values.ticketId)}`);
+});
+
+// ── Ajustement du texte à son calque (titre long qui recouvrait la date) ──
+test("fitTextFontSize : un titre court garde sa taille", () => {
+  assert.equal(fitTextFontSize("Gala 2026", 52, { width: 700, height: 73 }, { bold: true }), 52);
+});
+
+test("fitTextFontSize : un titre long est réduit pour tenir sur une ligne du calque", () => {
+  const size = fitTextFontSize("Miss Campus Parcours mxclymue", 52, { width: 700, height: 73 }, { bold: true });
+  assert.ok(size < 52, `taille ${size} non réduite`);
+  // Une seule ligne de cette taille tient dans les 73 px du calque.
+  assert.ok(size * 1.2 <= 73);
+  assert.ok("Miss Campus Parcours mxclymue".length * size * 0.62 <= 700);
+});
+
+test("fitTextFontSize : jamais en dessous de la moitié de la taille prévue", () => {
+  const size = fitTextFontSize("x".repeat(500), 40, { width: 200, height: 56 }, { bold: false });
+  assert.equal(size, 20);
+});
+
+test("fitTextFontSize : un calque haut accepte plusieurs lignes sans réduire", () => {
+  assert.equal(fitTextFontSize("Festival des Arts Urbains", 64, { width: 608, height: 180 }, { bold: true }), 64);
 });

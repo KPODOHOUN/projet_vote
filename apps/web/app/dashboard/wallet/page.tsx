@@ -48,6 +48,12 @@ export default function DashboardWalletPage() {
   const withdrawalMutation = useWithdrawalMutation();
   const destinationQuery = usePayoutDestinationQuery(hasToken && mayWithdraw);
   const destination = destinationQuery.data ?? null;
+  // Délai de sécurité de 24 h après un changement de numéro : l'API refuserait
+  // tout retrait avant cette date, on l'annonce et on bloque le bouton.
+  const cooldownUntil =
+    destination?.withdrawalsAvailableAt && new Date(destination.withdrawalsAvailableAt).getTime() > Date.now()
+      ? new Date(destination.withdrawalsAvailableAt)
+      : null;
 
   const [amount, setAmount] = useState("");
   const [formError, setFormError] = useState("");
@@ -138,7 +144,14 @@ export default function DashboardWalletPage() {
               <tbody>
                 {wallet.byEvent.map((row) => (
                   <tr key={row.eventId} className="border-b border-border">
-                    <td className="py-2 pr-3 font-medium text-slate-900">{row.title}</td>
+                    <td className="py-2 pr-3 font-medium text-slate-900">
+                      {row.title}
+                      {row.source === "cagnotte" ? (
+                        <span className="ml-2 inline-flex rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700">
+                          {t("wallet.sourceCagnotte")}
+                        </span>
+                      ) : null}
+                    </td>
                     <td className="py-2 pr-3 text-right tabular-nums">{cfa(row.grossCfa)}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{cfa(row.commissionCfa)}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{cfa(row.heldCfa)}</td>
@@ -169,6 +182,11 @@ export default function DashboardWalletPage() {
             {t("wallet.request.edit")}
           </Link>
         </p>
+        {cooldownUntil ? (
+          <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">
+            {t("payoutDest.cooldown", { date: cooldownUntil.toLocaleString(locale === "en" ? "en-GB" : "fr-FR") })}
+          </p>
+        ) : null}
         <form className="flex max-w-xl flex-col gap-3 sm:flex-row sm:items-end" onSubmit={onWithdraw} noValidate>
           <div className="flex-1">
             <Input
@@ -186,7 +204,7 @@ export default function DashboardWalletPage() {
           <Button
             type="submit"
             loading={withdrawalMutation.isPending}
-            disabled={wallet.withdrawableCfa <= 0 || !destination}
+            disabled={wallet.withdrawableCfa <= 0 || !destination || cooldownUntil !== null}
           >
             {t("wallet.request.submit")}
           </Button>

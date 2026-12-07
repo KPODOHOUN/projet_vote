@@ -9,7 +9,10 @@ export type NotificationType =
   | "WITHDRAWAL_APPROVED"
   | "WITHDRAWAL_REJECTED"
   | "WITHDRAWAL_PAID"
-  | "PAYOUT_DESTINATION_CHANGED";
+  | "PAYOUT_DESTINATION_CHANGED"
+  | "CAGNOTTE_CONTRIBUTION"
+  | "CAGNOTTE_GOAL_REACHED"
+  | "CAGNOTTE_STATUS_CHANGED";
 export type AppNotification = { id: string; type: NotificationType; data: Record<string, unknown>; readAt: string | null; createdAt: string };
 
 function authHeaders(token: string) {
@@ -59,6 +62,12 @@ export function notificationText(n: AppNotification, t: Translate, isEn: boolean
       return `${t("notif.withdrawalPaid")} · ${amount(n.data.amountCfa)} XOF`;
     case "PAYOUT_DESTINATION_CHANGED":
       return `${t("notif.payoutDestinationChanged")} · ${String(n.data.network ?? "")} ••${String(n.data.last4 ?? "")}`;
+    case "CAGNOTTE_CONTRIBUTION":
+      return `${t("notif.cagnotteContribution")} · ${amount(n.data.amountCfa)} XOF · ${String(n.data.title ?? "")}`;
+    case "CAGNOTTE_GOAL_REACHED":
+      return `${t("notif.cagnotteGoalReached")} · ${String(n.data.title ?? "")} · ${amount(n.data.totalCfa)} XOF`;
+    case "CAGNOTTE_STATUS_CHANGED":
+      return `${t("notif.cagnotteStatusChanged")} · ${String(n.data.title ?? "")}`;
     default:
       return isEn ? "New notification" : "Nouvelle notification";
   }
@@ -82,6 +91,10 @@ export function notificationHref(n: AppNotification): string {
       return "/dashboard/account#payout-destination";
     case "EVENT_ACTIVATED":
       return `/dashboard/events/${String(n.data.eventId ?? "")}/candidates`;
+    case "CAGNOTTE_CONTRIBUTION":
+    case "CAGNOTTE_GOAL_REACHED":
+    case "CAGNOTTE_STATUS_CHANGED":
+      return `/dashboard/cagnottes/${encodeURIComponent(String(n.data.cagnotteId ?? ""))}`;
     default:
       return "/dashboard";
   }

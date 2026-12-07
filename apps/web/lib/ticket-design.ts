@@ -122,6 +122,56 @@ function formatCfa(amount: number): string {
   return `${amount.toLocaleString("fr-FR").replace(/ | /g, " ")} FCFA`;
 }
 
+/**
+ * Nombre de lignes qu'occupe un texte dans une largeur donnée (coupure aux
+ * espaces, retours à la ligne respectés), avec une largeur moyenne de glyphe
+ * volontairement généreuse pour ne jamais sous-estimer.
+ */
+function estimateLineCount(text: string, width: number, glyphWidth: number): number {
+  let lines = 0;
+  for (const paragraph of text.split("\n")) {
+    let lineWidth = 0;
+    let paragraphLines = 1;
+    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+      const wordWidth = word.length * glyphWidth;
+      const spaced = lineWidth === 0 ? wordWidth : lineWidth + glyphWidth + wordWidth;
+      if (spaced <= width) {
+        lineWidth = spaced;
+      } else if (wordWidth > width) {
+        // Mot plus long que la ligne : il se coupe sur plusieurs lignes.
+        paragraphLines += (lineWidth === 0 ? 0 : 1) + Math.ceil(wordWidth / width) - 1;
+        lineWidth = wordWidth % width;
+      } else {
+        paragraphLines += 1;
+        lineWidth = wordWidth;
+      }
+    }
+    lines += paragraphLines;
+  }
+  return Math.max(1, lines);
+}
+
+/**
+ * Taille de police qui fait tenir le texte dans la boîte du calque : un titre
+ * long (« Miss Campus Parcours 2026 ») ne déborde plus sur la date en dessous.
+ * Réduit pas à pas jusqu'à la moitié de la taille prévue, jamais en dessous.
+ */
+export function fitTextFontSize(
+  text: string,
+  fontSize: number,
+  box: { width: number; height: number },
+  options: { lineHeight?: number; bold?: boolean } = {}
+): number {
+  const lineHeight = options.lineHeight ?? 1.2;
+  const glyphRatio = options.bold ? 0.62 : 0.56;
+  const minimum = Math.max(8, Math.floor(fontSize * 0.5));
+  let size = fontSize;
+  while (size > minimum && estimateLineCount(text, box.width, size * glyphRatio) * size * lineHeight > box.height + 0.5) {
+    size -= 1;
+  }
+  return size;
+}
+
 export function fillTicketText(content: string, values: TicketValues): string {
   const map: Record<string, string> = {
     "{{titulaire}}": values.holderName?.trim() || "Invité",

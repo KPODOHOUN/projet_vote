@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CalendarDays } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import { apiFetch } from "../../../lib/api";
 import { getStoredToken } from "../../../lib/auth";
 import { authLoginUrl } from "../../../lib/auth-navigation";
@@ -78,7 +78,7 @@ export default function DashboardTicketingPage() {
                                 </div>
                                 <StatusChip label={formatEventStatus(eventItem.status, isEn)} tone={eventItem.status === "ACTIVE" ? "active" : "muted"} />
                             </div>
-                            <Button asChild className="w-full gap-2"><Link href={`/dashboard/events/${eventItem.id}/tickets`}>{isEn ? "Manage ticketing" : "Gérer la billetterie"}<ArrowRight className="h-4 w-4" /></Link></Button>
+                            <Button asChild className="w-full"><Link href={`/dashboard/events/${eventItem.id}/tickets`}>{isEn ? "Manage ticketing" : "Gérer la billetterie"}</Link></Button>
                         </article>
                     ))}
                 </div>

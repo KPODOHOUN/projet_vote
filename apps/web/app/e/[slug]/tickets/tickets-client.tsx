@@ -419,11 +419,11 @@ export function TicketsClient({
                 <h2 className="text-xl font-black">{t("pub.purchaseConfirmed")}</h2>
                 <p className="text-sm text-muted-foreground">
                   {confirmed.length} × {confirmed[0]?.ticketTypeName}
-                  {selectedType ? ` — ${formatCfa(confirmed.length * selectedType.priceCfa, locale)}` : ""}
+                  {selectedType ? ` · ${formatCfa(confirmed.length * selectedType.priceCfa, locale)}` : ""}
                 </p>
                 <p className="text-sm text-muted-foreground">
                   {isEn
-                    ? "Each ticket has its own QR code, valid once. Send each guest their ticket — they can show it on their phone or printed."
+                    ? "Each ticket has its own QR code, valid once. Send each guest their ticket. They can show it on their phone or printed."
                     : "Chaque billet a son propre QR code, valable une fois. Envoyez à chaque invité son billet : il le présente sur son téléphone ou imprimé."}
                 </p>
               </div>

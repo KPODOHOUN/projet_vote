@@ -216,7 +216,7 @@ export default function EventContractPage() {
               {isEn ? "Contract signed" : "Contrat signé"}
             </p>
             <p className="text-sm text-muted-foreground">
-              {isEn ? "Signed by" : "Signé par"} {signed.signerName} — {signed.signedAt ? formatDateTime(signed.signedAt, locale) : ""}
+              {isEn ? "Signed by" : "Signé par"} {signed.signerName}, {signed.signedAt ? formatDateTime(signed.signedAt, locale) : ""}
             </p>
             <Button type="button" onClick={() => void download(signed.id, true)}>
               <Download className="mr-2 size-4" aria-hidden="true" />
@@ -387,7 +387,7 @@ export default function EventContractPage() {
               {overview.history.map((item) => (
                 <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-3 text-sm">
                   <span>
-                    {formatDateTime(item.generatedAt, locale)} — {item.status === "SUPERSEDED" ? (isEn ? "replaced" : "remplacée") : item.status === "SIGNED" ? (isEn ? "signed" : "signée") : isEn ? "to sign" : "à signer"}
+                    {formatDateTime(item.generatedAt, locale)} · {item.status === "SUPERSEDED" ? (isEn ? "replaced" : "remplacée") : item.status === "SIGNED" ? (isEn ? "signed" : "signée") : isEn ? "to sign" : "à signer"}
                   </span>
                   <Button type="button" variant="ghost" size="sm" onClick={() => void download(item.id, item.status === "SIGNED")}>
                     <Download className="mr-1 size-4" aria-hidden="true" />

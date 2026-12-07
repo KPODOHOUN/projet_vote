@@ -6,6 +6,12 @@ import {
   COMMISSION_DEFAULT_BPS_KEY,
   DEFAULT_COMMISSION_BPS,
   DEFAULT_TICKET_COMMISSION_BPS,
+  CAGNOTTE_COMMISSION_CEILING_BPS,
+  CAGNOTTE_COMMISSION_FLOOR_BPS,
+  CAGNOTTE_COMMISSION_KEY,
+  CAGNOTTE_COMMISSION_MAX_TIERS,
+  DEFAULT_CAGNOTTE_COMMISSION,
+  type CagnotteCommissionSchedule,
   DEFAULT_HELD_RELEASE_DELAY_HOURS,
   DEFAULT_OTP_RESEND_DELAY_SECONDS,
   DEFAULT_OTP_TTL_SECONDS,
@@ -40,6 +46,8 @@ export type FinanceSettings = {
   commissionDefaultBps: number;
   /** Commission sur chaque billet vendu (10 % par défaut). */
   ticketCommissionBps: number;
+  /** Cagnottes : barème par montant d'objectif (15 % pour toutes par défaut). */
+  cagnotteCommission: CagnotteCommissionSchedule;
   heldBps: number;
   heldReleaseDelayHours: number;
   otpTtlSeconds: number;
@@ -54,9 +62,36 @@ export type MoneyRules = {
   heldReleaseDelayHours: number;
 };
 
+// Taux d'une cagnotte : toujours entre 10 et 15 %, quel que soit le rôle.
+const cagnotteBpsSchema = z
+  .number()
+  .int()
+  .min(CAGNOTTE_COMMISSION_FLOOR_BPS, "Un taux de cagnotte ne descend pas sous 10 %.")
+  .max(CAGNOTTE_COMMISSION_CEILING_BPS, "Un taux de cagnotte ne dépasse pas 15 %.");
+
 const updateSettingsSchema = z.object({
   commissionDefaultBps: z.number().int().min(0).max(10_000).optional(),
   ticketCommissionBps: z.number().int().min(0).max(10_000).optional(),
+  cagnotteCommission: z
+    .object({
+      baseBps: cagnotteBpsSchema,
+      tiers: z
+        .array(z.object({ fromGoalCfa: z.number().int().min(1_000).max(500_000_000), bps: cagnotteBpsSchema }).strict())
+        .max(CAGNOTTE_COMMISSION_MAX_TIERS)
+    })
+    .strict()
+    .superRefine((s, ctx) => {
+      // Paliers par objectif croissant, chacun au plus au taux du palier précédent.
+      let prevGoal = 0;
+      let prevBps = s.baseBps;
+      for (const tier of s.tiers) {
+        if (tier.fromGoalCfa <= prevGoal) ctx.addIssue({ code: "custom", message: "Les paliers doivent aller du plus petit au plus gros objectif, sans doublon." });
+        if (tier.bps > prevBps) ctx.addIssue({ code: "custom", message: "Un objectif plus gros ne peut pas payer un taux plus élevé." });
+        prevGoal = tier.fromGoalCfa;
+        prevBps = tier.bps;
+      }
+    })
+    .optional(),
   heldBps: z.number().int().min(0).max(10_000).optional(),
   heldReleaseDelayHours: z.number().int().min(0).max(24 * 60).optional(),
   otpTtlSeconds: z.number().int().min(60).max(3600).optional(),
@@ -66,6 +101,7 @@ const updateSettingsSchema = z.object({
 const SETTING_KEYS = [
   COMMISSION_DEFAULT_BPS_KEY,
   TICKET_COMMISSION_BPS_KEY,
+  CAGNOTTE_COMMISSION_KEY,
   SETTLEMENT_HELD_BPS_KEY,
   HELD_RELEASE_DELAY_HOURS_KEY,
   OTP_TTL_SECONDS_KEY,
@@ -75,11 +111,30 @@ const SETTING_KEYS = [
 const KEY_BY_FIELD: Record<keyof z.infer<typeof updateSettingsSchema>, string> = {
   commissionDefaultBps: COMMISSION_DEFAULT_BPS_KEY,
   ticketCommissionBps: TICKET_COMMISSION_BPS_KEY,
+  cagnotteCommission: CAGNOTTE_COMMISSION_KEY,
   heldBps: SETTLEMENT_HELD_BPS_KEY,
   heldReleaseDelayHours: HELD_RELEASE_DELAY_HOURS_KEY,
   otpTtlSeconds: OTP_TTL_SECONDS_KEY,
   otpResendDelaySeconds: OTP_RESEND_DELAY_SECONDS_KEY
 };
+
+/**
+ * Barème enregistré (JSON). Illisible ou hors bornes (modification à la main en
+ * base) : barème par défaut, jamais un taux plus bas que prévu.
+ */
+function settingValue(value: unknown): string {
+  return typeof value === "object" && value !== null ? JSON.stringify(value) : String(value);
+}
+
+function parseCagnotteCommission(raw: string | undefined): CagnotteCommissionSchedule {
+  if (!raw) return DEFAULT_CAGNOTTE_COMMISSION;
+  try {
+    const parsed = updateSettingsSchema.shape.cagnotteCommission.safeParse(JSON.parse(raw));
+    return parsed.success && parsed.data ? parsed.data : DEFAULT_CAGNOTTE_COMMISSION;
+  } catch {
+    return DEFAULT_CAGNOTTE_COMMISSION;
+  }
+}
 
 @Injectable()
 export class OfferSettingsService {
@@ -93,6 +148,7 @@ export class OfferSettingsService {
     return {
       commissionDefaultBps: parseIntSetting(map.get(COMMISSION_DEFAULT_BPS_KEY), DEFAULT_COMMISSION_BPS),
       ticketCommissionBps: parseIntSetting(map.get(TICKET_COMMISSION_BPS_KEY), DEFAULT_TICKET_COMMISSION_BPS),
+      cagnotteCommission: parseCagnotteCommission(map.get(CAGNOTTE_COMMISSION_KEY)),
       heldBps: parseIntSetting(map.get(SETTLEMENT_HELD_BPS_KEY), DEFAULT_SETTLEMENT_HELD_BPS),
       heldReleaseDelayHours: parseIntSetting(map.get(HELD_RELEASE_DELAY_HOURS_KEY), DEFAULT_HELD_RELEASE_DELAY_HOURS),
       otpTtlSeconds: parseIntSetting(map.get(OTP_TTL_SECONDS_KEY), DEFAULT_OTP_TTL_SECONDS),
@@ -107,6 +163,22 @@ export class OfferSettingsService {
       ticketCommissionBps: s.ticketCommissionBps,
       heldBps: s.heldBps,
       heldReleaseDelayHours: s.heldReleaseDelayHours
+    };
+  }
+
+  /**
+   * Règles d'argent publiées sur /pricing (transparence) : taux par défaut des
+   * votes, billets, réserve, délai de libération et barème des cagnottes. Un
+   * contrat signé ou un taux négocié peut différer pour un organisateur donné.
+   */
+  async getPublicMoneyRules() {
+    const s = await this.getSettings();
+    return {
+      voteCommissionDefaultBps: s.commissionDefaultBps,
+      ticketCommissionBps: s.ticketCommissionBps,
+      heldBps: s.heldBps,
+      heldReleaseDelayHours: s.heldReleaseDelayHours,
+      cagnotteCommission: s.cagnotteCommission
     };
   }
 
@@ -127,8 +199,8 @@ export class OfferSettingsService {
       ...fields.map((field) =>
         this.prisma.client.platformSetting.upsert({
           where: { key: KEY_BY_FIELD[field] },
-          create: { key: KEY_BY_FIELD[field], value: String(input[field]), updatedByUserId: user.userId },
-          update: { value: String(input[field]), updatedByUserId: user.userId }
+          create: { key: KEY_BY_FIELD[field], value: settingValue(input[field]), updatedByUserId: user.userId },
+          update: { value: settingValue(input[field]), updatedByUserId: user.userId }
         })
       ),
       this.prisma.client.auditLog.create({

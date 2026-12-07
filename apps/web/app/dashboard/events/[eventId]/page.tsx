@@ -353,8 +353,8 @@ export default function EventOverviewPage() {
             ))}
             <p className="text-xs text-muted-foreground sm:col-span-2 lg:col-span-4">
               {isEn
-                ? "Withdrawals draw from your total available balance, shared across your contests — see Wallet."
-                : "Les retraits puisent dans votre solde disponible total, commun à tous vos concours — voir Portefeuille."}
+                ? "Withdrawals draw from your total available balance, shared across your contests. See the Wallet."
+                : "Les retraits puisent dans votre solde disponible total, commun à tous vos concours. Voir le Portefeuille."}
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">

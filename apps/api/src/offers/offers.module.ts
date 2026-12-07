@@ -1,3 +1,4 @@
+import { PublicMoneyController } from "./public-money.controller";
 import { Module } from "@nestjs/common";
 import { AuthModule } from "../auth/auth.module";
 import { ObservabilityModule } from "../observability/observability.module";
@@ -17,7 +18,7 @@ import { WithdrawalsService } from "./withdrawals.service";
 
 @Module({
   imports: [AuthModule, ObservabilityModule, NotificationsCoreModule],
-  controllers: [OrganizerOffersController, AdminOffersController, OffersCronController],
+  controllers: [OrganizerOffersController, AdminOffersController, OffersCronController, PublicMoneyController],
   providers: [
     OfferSettingsService,
     WalletService,

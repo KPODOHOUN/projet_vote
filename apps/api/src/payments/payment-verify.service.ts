@@ -23,6 +23,7 @@ import { ticketEmailHtml } from "../tickets/ticket-email.util";
 import { assignTicketNumbers } from "../tickets/ticket-numbers";
 import { parseStrictProviderAmount } from "./psp/parse-provider-amount";
 import { assertVotingOpen } from "../events/event-lifecycle";
+import { applyCagnotteContribution, type CagnotteContributionApplied } from "../cagnottes/cagnotte-payment-effects";
 import type { FeexpayStatusPayload } from "./feexpay/feexpay.types";
 
 /** Abandons « faute de réponse à temps » : seuls ceux-là peuvent encore recevoir une confirmation tardive. */
@@ -207,7 +208,7 @@ export class PaymentVerifyService {
    * pour remboursement (audit protégé « payment.late_success_needs_refund »).
    */
   private async recoverLateSuccess(
-    tx: { id: string; tenantId: string; eventId: string; amountCfa: number; currency: string; purpose: PaymentPurpose; voteId: string | null },
+    tx: { id: string; tenantId: string; eventId: string | null; amountCfa: number; currency: string; purpose: PaymentPurpose; voteId: string | null },
     reference: string
   ): Promise<{ outcome: "applied" | "ignored_terminal"; reason?: string; transactionId: string }> {
     let refusal: string | null = null;
@@ -239,8 +240,15 @@ export class PaymentVerifyService {
             where: { paymentTransactionId: tx.id, status: TicketStatus.CANCELLED },
             data: { status: TicketStatus.RESERVED }
           });
+        } else if (tx.purpose === PaymentPurpose.CAGNOTTE) {
+          // Contribution payée après abandon : l'argent est versé pour la cagnotte,
+          // on l'honore tant que la contribution existe (même cagnotte clôturée).
+          const contribution = await trx.cagnotteContribution.findUnique({ where: { paymentTransactionId: tx.id }, select: { id: true } });
+          if (!contribution) throw new LateRecoveryRefused("contribution_missing");
         } else if (tx.purpose === PaymentPurpose.VOTE || tx.purpose === PaymentPurpose.ORGANIZER_VOTE_TOPUP) {
-          const event = await trx.event.findUnique({ where: { id: tx.eventId }, select: { status: true, startsAt: true, endsAt: true } });
+          const event = tx.eventId
+            ? await trx.event.findUnique({ where: { id: tx.eventId }, select: { status: true, startsAt: true, endsAt: true } })
+            : null;
           try {
             if (!event) throw new Error("missing");
             assertVotingOpen(event);
@@ -320,6 +328,27 @@ export class PaymentVerifyService {
       });
   }
 
+  /** Nouvelle contribution, puis « objectif atteint » une seule fois : jamais bloquant pour le paiement. */
+  private notifyCagnotte(tenantId: string, applied: CagnotteContributionApplied): void {
+    const base = { cagnotteId: applied.cagnotteId, title: applied.title };
+    const sends: Array<Promise<void>> = [
+      this.notifications.create(tenantId, "CAGNOTTE_CONTRIBUTION", {
+        ...base,
+        amountCfa: applied.amountCfa,
+        totalCfa: applied.totalCfa,
+        contributorName: applied.contributorName
+      })
+    ];
+    if (applied.goalJustReached && applied.goalCfa) {
+      sends.push(this.notifications.create(tenantId, "CAGNOTTE_GOAL_REACHED", { ...base, goalCfa: applied.goalCfa, totalCfa: applied.totalCfa }));
+    }
+    for (const send of sends) {
+      send.catch((err) => {
+        this.logger.warn({ msg: "cagnotte.notify_failed", tenantId, cagnotteId: applied.cagnotteId, err: err instanceof Error ? err.message : String(err) });
+      });
+    }
+  }
+
   /**
    * Surface the typed error to callers that explicitly want a not-found
    * (organizer dashboards, etc.). Webhook callers use the soft outcome above.
@@ -351,13 +380,14 @@ export class PaymentVerifyService {
    * garde CAS sur PENDING (un second passage ne fait rien : pas de double crédit).
    */
   private async applySuccess(
-    tx: { id: string; tenantId: string; eventId: string; amountCfa: number; currency: string; purpose: PaymentPurpose; voteId: string | null },
+    tx: { id: string; tenantId: string; eventId: string | null; amountCfa: number; currency: string; purpose: PaymentPurpose; voteId: string | null },
     actorUserId: string,
     metadata: Record<string, string | boolean | null>
   ): Promise<boolean> {
     const commissionCfa = await this.resolveCommissionForTx(tx);
 
     let applied = false;
+    let cagnotte: CagnotteContributionApplied | null = null;
     await this.prisma.client.$transaction(async (trx) => {
       const updated = await trx.paymentTransaction.updateMany({
         where: { id: tx.id, status: PaymentStatus.PENDING },
@@ -385,6 +415,8 @@ export class PaymentVerifyService {
         });
         // Numéros lisibles (N° 0042) attribués au paiement, dans l'ordre d'achat.
         await assignTicketNumbers(trx, paid);
+      } else if (tx.purpose === PaymentPurpose.CAGNOTTE) {
+        cagnotte = await applyCagnotteContribution(trx, tx.id);
       }
 
       await this.applyOfferWalletEffects(trx, { ...tx, commissionCfa });
@@ -411,15 +443,18 @@ export class PaymentVerifyService {
     if (applied && tx.purpose === PaymentPurpose.TICKET) {
       void this.sendTicketEmails(tx.id);
     }
-    if (applied && (tx.purpose === PaymentPurpose.VOTE || tx.purpose === PaymentPurpose.ORGANIZER_VOTE_TOPUP)) {
+    if (applied && tx.eventId && (tx.purpose === PaymentPurpose.VOTE || tx.purpose === PaymentPurpose.ORGANIZER_VOTE_TOPUP)) {
       this.notifyPaymentSucceeded(tx.tenantId, tx.eventId, tx.amountCfa);
+    }
+    if (applied && cagnotte) {
+      this.notifyCagnotte(tx.tenantId, cagnotte);
     }
     return applied;
   }
 
   private async fetchAuthoritativeStatus(
     tx: {
-      eventId: string;
+      eventId: string | null;
       tenantId: string;
       provider: PaymentProvider;
       purpose: PaymentPurpose;
@@ -531,10 +566,21 @@ export class PaymentVerifyService {
    * taux des votes ; billets : taux des billets ; les anciens objets de paiement
    * (activation, abonnement) n'en ont pas.
    */
-  private async resolveCommissionForTx(tx: { purpose: PaymentPurpose; eventId: string; amountCfa: number }): Promise<number | null> {
+  private async resolveCommissionForTx(tx: { id: string; purpose: PaymentPurpose; eventId: string | null; amountCfa: number }): Promise<number | null> {
     if (!MONEY_PURPOSES.has(tx.purpose)) return null;
     // Billets : taux des billets (10 % par défaut). Votes, y compris ceux ajoutés
     // par l'organisateur : taux des votes (contrat, article 3).
+    if (tx.purpose === PaymentPurpose.CAGNOTTE) {
+      // Cagnottes : taux fixé sur la cagnotte selon son objectif (10 à 15 %).
+      // Introuvable (ne devrait pas arriver) : taux des petits objectifs.
+      const contribution = await this.prisma.client.cagnotteContribution.findUnique({
+        where: { paymentTransactionId: tx.id },
+        select: { cagnotte: { select: { commissionBps: true } } }
+      });
+      const bps = contribution?.cagnotte.commissionBps ?? (await this.offerSettings.getSettings()).cagnotteCommission.baseBps;
+      return this.offerSettings.computeCommissionCfa(tx.amountCfa, bps);
+    }
+    if (!tx.eventId) return null;
     const bps = tx.purpose === PaymentPurpose.TICKET
       ? await this.offerSettings.resolveTicketCommissionBps(tx.eventId)
       : await this.offerSettings.resolveCommissionBps(tx.eventId);
@@ -548,13 +594,18 @@ export class PaymentVerifyService {
    */
   private async applyOfferWalletEffects(
     trx: Parameters<Parameters<typeof this.prisma.client.$transaction>[0]>[0],
-    tx: { id: string; tenantId: string; eventId: string; amountCfa: number; purpose: PaymentPurpose; commissionCfa: number | null }
+    tx: { id: string; tenantId: string; eventId: string | null; amountCfa: number; purpose: PaymentPurpose; commissionCfa: number | null }
   ): Promise<void> {
     if (!MONEY_PURPOSES.has(tx.purpose)) return;
     const net = tx.amountCfa - (tx.commissionCfa ?? 0);
     if (net <= 0) return;
-    const event = await trx.event.findUnique({ where: { id: tx.eventId }, select: { heldBps: true } });
-    const heldBps = event?.heldBps ?? (await this.offerSettings.getSettings()).heldBps;
+    // Cagnotte : tout le net est disponible (pas de clôture de concours qui libère
+    // une réserve) ; chaque retrait reste validé à la main par SHADOMA.
+    let heldBps = 0;
+    if (tx.purpose !== PaymentPurpose.CAGNOTTE) {
+      const event = tx.eventId ? await trx.event.findUnique({ where: { id: tx.eventId }, select: { heldBps: true } }) : null;
+      heldBps = event?.heldBps ?? (await this.offerSettings.getSettings()).heldBps;
+    }
     await this.wallet.creditSplit(
       {
         tenantId: tx.tenantId,
@@ -573,17 +624,20 @@ export class PaymentVerifyService {
 const MONEY_PURPOSES: ReadonlySet<PaymentPurpose> = new Set([
   PaymentPurpose.VOTE,
   PaymentPurpose.TICKET,
-  PaymentPurpose.ORGANIZER_VOTE_TOPUP
+  PaymentPurpose.ORGANIZER_VOTE_TOPUP,
+  PaymentPurpose.CAGNOTTE
 ]);
 
 const LEDGER_KIND_BY_PURPOSE: Partial<Record<PaymentPurpose, WalletLedgerKind>> = {
   [PaymentPurpose.VOTE]: WalletLedgerKind.VOTE_CREDIT,
   [PaymentPurpose.TICKET]: WalletLedgerKind.TICKET_CREDIT,
-  [PaymentPurpose.ORGANIZER_VOTE_TOPUP]: WalletLedgerKind.TOPUP_CREDIT
+  [PaymentPurpose.ORGANIZER_VOTE_TOPUP]: WalletLedgerKind.TOPUP_CREDIT,
+  [PaymentPurpose.CAGNOTTE]: WalletLedgerKind.CAGNOTTE_CREDIT
 };
 
 const LEDGER_NOTE_BY_PURPOSE: Partial<Record<PaymentPurpose, string>> = {
   [PaymentPurpose.VOTE]: "Votes",
   [PaymentPurpose.TICKET]: "Billets",
-  [PaymentPurpose.ORGANIZER_VOTE_TOPUP]: "Votes ajoutés par l'organisateur"
+  [PaymentPurpose.ORGANIZER_VOTE_TOPUP]: "Votes ajoutés par l'organisateur",
+  [PaymentPurpose.CAGNOTTE]: "Cagnotte"
 };

@@ -38,7 +38,7 @@ export function ticketEmailHtml(ticket: TicketInfo): string {
       </div>
 
       <a href="${ticketUrl}" style="display:block;margin-bottom:20px">
-        <img src="${designedTicketUrl}" alt="Votre billet — ${ticketTypeName}" style="width:100%;border-radius:12px;display:block" />
+        <img src="${designedTicketUrl}" alt="Votre billet : ${ticketTypeName}" style="width:100%;border-radius:12px;display:block" />
       </a>
 
       <table style="width:100%;border-collapse:collapse;margin-bottom:20px">

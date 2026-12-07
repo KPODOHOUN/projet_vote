@@ -79,3 +79,17 @@ test("réglages : un admin ne sort pas de la fourchette, chaque changement est j
   // Remise à l'état par défaut pour les autres tests.
   await prisma.client.platformSetting.deleteMany({ where: { key: { in: [COMMISSION_DEFAULT_BPS_KEY, "settlement_held_bps"] } } });
 });
+
+test("règles d'argent publiques (/pricing) : les taux en vigueur, et rien d'autre", async () => {
+  await prisma.client.platformSetting.deleteMany({ where: { key: { in: [COMMISSION_DEFAULT_BPS_KEY, "cagnotte_commission"] } } });
+  const rules = await offerSettings.getPublicMoneyRules();
+  assert.deepEqual(rules, {
+    voteCommissionDefaultBps: DEFAULT_COMMISSION_BPS,
+    ticketCommissionBps: 1_000,
+    heldBps: 5_000,
+    heldReleaseDelayHours: 48,
+    cagnotteCommission: { baseBps: 1_500, tiers: [] }
+  });
+  // Aucun réglage interne (codes e-mail, etc.) ne sort.
+  assert.equal("otpTtlSeconds" in rules, false);
+});

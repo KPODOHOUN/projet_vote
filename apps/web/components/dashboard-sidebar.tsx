@@ -16,7 +16,8 @@ import {
   CreditCard,
   Rocket,
   Ticket,
-  Wallet
+  Wallet,
+  HandHeart
 } from "lucide-react";
 import { cn } from "../lib/utils";
 import { useI18n } from "../lib/i18n-provider";
@@ -57,6 +58,7 @@ export function DashboardSidebar() {
       { href: "/dashboard/events", label: t("nav.events"), icon: Calendar },
       { href: "/dashboard/wallet", label: t("nav.wallet"), icon: Wallet },
       { href: "/dashboard/ticketing", label: t("nav.ticketing"), icon: Ticket },
+      { href: "/dashboard/cagnottes", label: t("nav.cagnottes"), icon: HandHeart },
       { href: "/dashboard/offer", label: t("nav.offer"), icon: CreditCard },
       { href: "/dashboard/team", label: t("nav.team"), icon: UserPlus },
       { href: "/dashboard/notifications", label: t("nav.notifications"), icon: Bell },

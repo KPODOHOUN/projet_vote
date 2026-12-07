@@ -64,7 +64,7 @@ export function UserMenu({ settingsHref, settingsLabel, onLogout }: UserMenuProp
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={menuId}
-        aria-label={isEn ? `Account menu — ${name}` : `Menu du compte — ${name}`}
+        aria-label={isEn ? `Account menu of ${name}` : `Menu du compte de ${name}`}
         className="flex h-11 items-center gap-2 rounded-full py-1 pl-1 pr-2 text-sm font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:h-10"
       >
         {user.photoUrl ? (
